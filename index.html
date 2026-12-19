@@ -581,7 +581,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   <div><h1 id="brandEl">云游东京</h1><p id="subEl">东京轮廓地图 · 相似造型的立体景点 · 成田 / 羽田机场路线（距离为示意压缩，时间与票价为参考值）</p></div>
   <div class="btns"><select id="langSel" aria-label="Language"><option value="zh">中文</option><option value="ja">日本語</option><option value="en">English</option><option value="ko">한국어</option><option value="hi">हिन्दी</option></select><button id="menuBtn">菜单</button><button id="homeBtn">全景</button><button id="rotateBtn" class="active">自动旋转</button><button id="nightBtn">环境：白天</button><button id="wxModeBtn">天气：实时</button><button id="groundBtn">地面：地图</button><button id="cardBtn">📮 明信片</button><button id="bgmBtn">🎵 音乐：关</button></div>
 </header>
-<aside id="panel"><button id="panelClose" aria-label="关闭菜单">×</button>
+<aside id="panel" class="hidden"><button id="panelClose" aria-label="关闭菜单">×</button>
   <div class="pScroll"><section id="atlasIntro"><div class="atlasKicker">TOKYO / CITY ATLAS</div><h2 id="atlasTitle">走进东京</h2><p id="atlasDesc">穿行于立体地标之间，发现街区故事与旅行路线。</p><div class="atlasRule"></div><div id="atlasFeatured">精选地标</div><div id="atlasCards"></div><button id="atlasExplore">探索全部景点 →</button></section><section class="mod" id="setMod"><h2 id="hSetT">设置</h2><div class="setGrid" id="setGrid"></div></section>
   <section class="mod"><h2 id="hSpotsT">景点介绍</h2><div class="spotTools"><div class="searchWrap"><input id="search" type="text" placeholder="搜索景点，如：迪士尼 / 银座"><button id="searchX" aria-label="clear">✕</button></div></div><div id="spotHits"></div><div id="spotQuick"></div><button id="spOpen" class="route"><b id="spOpenB">全部景点</b><small id="spOpenS"></small></button></section>
   <section class="mod"><h2 id="hToursT">精选玩法</h2><button id="tourOpen" class="route"><b id="tourOpenB">精选玩法</b><small id="tourOpenS"></small></button></section>
@@ -608,7 +608,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.10';
+const BUILD='20261219.11';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
