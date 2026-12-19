@@ -70,7 +70,7 @@ for src, name in ASSETS:
     asset_refs.append({"file": name, "sha": dg, "size": len(blob)})
 
 files_extra = []
-for _src, _name in (("builders_src.js", "builders.js"), ("builders2_src.js", "builders2.js"), ("airports_src.js", "airports.js"), ("audio_src.js", "audio.js"), ("news_src.js", "news.js")):
+for _src, _name in (("builders_src.js", "builders.js"), ("builders2_src.js", "builders2.js"), ("landmarks_src.js", "landmarks.js"), ("airports_src.js", "airports.js"), ("audio_src.js", "audio.js"), ("news_src.js", "news.js")):
     subprocess.run(["npx", "-y", "esbuild@0.20.2", str(base / _src), "--minify", "--charset=utf8",
                     "--outfile=/tmp/mod_min.js"], check=True, capture_output=True, text=True)
     subprocess.run(["node", "--check", "/tmp/mod_min.js"], check=True)
