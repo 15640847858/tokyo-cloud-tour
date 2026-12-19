@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import { M, ANIM, box, cyl, cone, sph, beam, cnv, std, texMat, glowMat, facadeTex, glassTex, signTex, hipRoof, tree, pinkTree, treeMat, people, blink, kawaraTex, paveTex, tor } from './builders.js';
 
 // 第二批景点模块（builders.js 接近部署体积上限后拆分，index/audio 合并 spots+spots2）
@@ -326,37 +327,232 @@ cafe.add(box(1.5,0.34,0.08, glowMat(signTex('麦わらぼうし','#7c2d12','#fff
 g.add(tree(-4.6,-3.4,1.15)); g.add(tree(4.9,-3.8,1.05)); g.add(tree(4.4,3.6,0.95,pinkTree)); g.add(tree(-5.0,0.4,1.0)); g.add(tree(2.8,-4.3,0.9));
 people(g,7,-2.5,3.5,1.8,3.2,0.32);
 } },
-{id:'kasukabe', name:'春日部', x:0, z:0, h:3.4, desc:'《蜡笔小新》的故乡：春日部站东口有野原一家铜像，站前的伊藤洋华堂就是动画里「佐藤九日堂」的原型，还有一座能参观的「地下神殿」防洪设施。', make:g=>{
-g.add(box(11.5,0.3,10, texMat(paveTex(),{roughness:1}), 0,0.15,0));
-const store=new THREE.Group(); store.position.set(-1.4,0.3,-2.4); g.add(store);
-store.add(box(6.6,3.3,3.4, texMat(facadeTex('#eef0f2')), 0,1.65,0));
-store.add(box(6.7,0.5,3.5, std({color:0x2456a6,roughness:0.6}), 0,3.5,0));
-store.add(box(6.7,0.16,3.5, std({color:0xd23b3b,roughness:0.6}), 0,3.2,0));
-store.add(box(3.6,0.62,0.1, glowMat(signTex('イトーヨーカドー','#ffffff','#d23b3b',false)), 0,2.6,1.73));
-store.add(box(2.6,0.9,0.08, M.glass, 0,0.5,1.73));
-const stn=new THREE.Group(); stn.position.set(1.6,0.3,3.1); g.add(stn);
-stn.add(box(5.8,1.35,1.7, texMat(facadeTex('#e8e2d4')), 0,0.67,0));
-stn.add(box(2.2,0.55,0.1, glowMat(signTex('春日部駅','#1f3a5f','#ffffff',false)), 0,1.05,0.87));
-stn.add(box(8.6,0.22,1.15, M.grey, 0,1.62,-0.4));
-[-3.6,-1.2,1.2,3.6].forEach(x=>stn.add(box(0.18,1.5,0.18, M.grey, x,0.75,-0.4)));
-const train=new THREE.Group(); train.position.set(-3.2,1.78,2.7); g.add(train);
-for(let cix=0;cix<3;cix++){ const car=new THREE.Group(); car.position.x=cix*1.55; train.add(car);
-  car.add(box(1.45,0.62,0.85, M.white, 0,0.31,0));
-  car.add(box(1.45,0.14,0.87, std({color:0x2456a6,roughness:0.5}), 0,0.5,0));
-  car.add(box(1.45,0.1,0.87, std({color:0xd23b3b,roughness:0.5}), 0,0.13,0)); }
-ANIM.push(t=>{ train.position.x=-3.4+((t*0.55)%7.4); });
-const bz=std({color:0x8a6b34,roughness:0.38,metalness:0.65});
-const stat=new THREE.Group(); stat.position.set(2.9,0.3,0.7); g.add(stat);
-stat.add(box(0.95,0.42,0.6, M.grey, 0,0.21,0));
-stat.add(sph(0.17, bz, -0.2,0.78,0, 1,1.15,1)); stat.add(box(0.3,0.4,0.2, bz, -0.2,0.5,0));
-stat.add(sph(0.13, bz, 0.22,0.68,0, 1,1.1,1)); stat.add(box(0.22,0.28,0.16, bz, 0.22,0.44,0));
-const house=new THREE.Group(); house.position.set(-4.5,0.3,2.6); g.add(house);
-house.add(box(2.0,1.25,1.7, texMat(facadeTex('#f6e8d8')), 0,0.62,0));
-house.add(hipRoof(2.3,0.6,2.0, std({color:0xb34a3a,roughness:0.85}), 0,1.25,0));
-house.add(box(0.6,0.85,0.06, std({color:0x7a5230,roughness:0.9}), 0.3,0.42,0.87));
-[[-3.4,0.9],[0.4,0.9],[4.3,-0.9]].forEach((sp2,ix)=>{ g.add(box(1.15,0.95+ix*0.14,1.0, texMat(facadeTex(['#e9eef2','#f3e9d2','#e6f0e6'][ix])), sp2[0],0.62,sp2[1])); g.add(hipRoof(1.35,0.32,1.2, texMat(kawaraTex()), sp2[0],1.12+ix*0.14,sp2[1])); });
-g.add(tree(5.0,-3.6,0.95)); g.add(tree(-5.2,-0.6,1.0)); g.add(tree(4.8,1.8,0.9,pinkTree));
-people(g,9,-3.5,4.2,-0.6,1.6,0.32);
+// 春日部：车站街区与野原家、双叶幼稚园的动画风格场景。
+{id:'kasukabe', name:'春日部', x:0, z:0, h:4.7, desc:'走进蜡笔小新的春日部街景，寻找野原家的住宅、双叶幼稚园、校车和小白。', make:g=>{
+const scenery=new THREE.Group();g.add(scenery);
+const clay=(color,roughness=0.82)=>std({color,roughness});
+const cream=clay(0xf3dfb9), white=clay(0xf8f4e8), roofRed=clay(0xb54d36),
+  roofBlue=clay(0x467eae), yellow=clay(0xf4ce45), red=clay(0xe34832),
+  skin=clay(0xf3bc8d), hair=clay(0x252326), pink=clay(0xe7a4a6),
+  green=clay(0x739b54), wood=clay(0x93613e), blue=clay(0x5187c0),
+  purple=clay(0x8065a7), dark=clay(0x384652), glass=std({color:0x91b9cc,roughness:0.25,metalness:0.15});
+scenery.add(box(25.5,0.28,13,texMat(paveTex(),{roughness:1}),0,0.14,0));
+scenery.add(box(7.3,0.07,11.4,green,-8.7,0.315,0));
+scenery.add(box(7.3,0.07,11.4,green,8.7,0.315,0));
+
+// Station and department store form the center of the neighborhood.
+const store=new THREE.Group(); store.position.set(-0.8,0.3,-3.2); scenery.add(store);
+store.add(box(6.6,3.3,3.4,texMat(facadeTex('#eef0f2')),0,1.65,0));
+store.add(box(6.7,0.4,3.5,blue,0,3.5,0));
+store.add(box(6.7,0.15,3.5,red,0,3.23,0));
+store.add(box(3.8,0.62,0.1,glowMat(signTex('サトーココノカドー','#ffffff','#c83a35',false)),0,2.64,1.74));
+store.add(box(2.6,1.05,0.08,glass,0,0.68,1.73));
+for(let x=-1.1;x<=1.2;x+=0.55)store.add(box(0.045,1.04,0.11,white,x,0.68,1.78));
+const station=new THREE.Group(); station.position.set(0,0.3,5.0);scenery.add(station);
+station.add(box(5.9,1.25,1.45,cream,0,0.63,0));
+station.add(box(6.15,0.16,1.65,roofBlue,0,1.3,0));
+station.add(box(2.5,0.5,0.1,glowMat(signTex('春日部駅','#1f3a5f','#ffffff',false)),0,0.99,0.76));
+scenery.add(box(10.2,0.12,0.98,dark,0,0.38,2.55));
+const train=new THREE.Group(); train.position.set(-3.4,0.52,2.55);g.add(train);
+for(let i=0;i<3;i++){
+  const car=new THREE.Group();car.position.x=i*1.55;train.add(car);
+  car.add(box(1.45,0.65,0.79,white,0,0.33,0));
+  car.add(box(1.45,0.15,0.81,blue,0,0.46,0));
+  car.add(box(1.45,0.06,0.81,red,0,0.2,0));
+  for(let x=-0.5;x<0.65;x+=0.34)car.add(box(0.23,0.21,0.035,glass,x,0.54,0.41));
+}
+ANIM.push(t=>{train.position.x=-3.4+((t*0.55)%5.8);});
+
+// Nohara home with tiled roof, balcony, garden and entrance.
+const home=new THREE.Group();home.position.set(-8.5,0.35,-2.2);scenery.add(home);
+home.add(box(4.95,0.22,4.2,M.grey,0,0.11,0));
+home.add(box(4.6,1.55,3.9,cream,0,0.98,0));
+home.add(box(4.25,1.35,3.5,cream,-0.08,2.39,-0.12));
+home.add(box(4.78,0.13,4.05,white,0,1.75,0));
+home.add(hipRoof(4.95,0.8,4.05,roofRed,-0.08,3.06,-0.12));
+for(const x of [-1.45,0.05,1.5]){
+  home.add(box(1.03,0.83,0.09,wood,x,2.39,1.65));
+  home.add(box(0.87,0.68,0.1,glass,x,2.39,1.69));
+  home.add(box(0.045,0.69,0.11,white,x,2.39,1.71));
+}
+home.add(box(2.15,0.14,0.84,white,0.75,1.8,1.97));
+home.add(box(2.2,0.07,0.07,wood,0.75,2.24,2.35));
+for(let x=-0.3;x<=1.85;x+=0.27)home.add(box(0.04,0.43,0.04,wood,x,2.02,2.35));
+home.add(box(0.93,1.28,0.1,wood,0.3,0.91,1.99));
+home.add(box(0.1,0.12,0.12,yellow,0.62,0.94,2.05));
+home.add(box(1.45,0.16,0.9,M.grey,0.3,0.23,2.15));
+home.add(box(1.3,0.8,0.08,wood,-1.45,1.05,1.97));
+home.add(box(1.12,0.63,0.09,glass,-1.45,1.05,2.0));
+home.add(box(0.05,0.65,0.11,white,-1.45,1.05,2.02));
+home.add(box(1.2,0.35,0.08,glowMat(signTex('野原','#ede2c7','#65452d',false)),-0.6,0.65,2.04));
+for(const x of [-11.7,-5.3]){
+  scenery.add(box(0.18,0.47,9.8,wood,x,0.57,-0.3));
+  for(let z=-4.8;z<4.5;z+=0.72)scenery.add(box(0.24,0.17,0.27,cream,x,0.82,z));
+}
+scenery.add(box(2.3,0.06,3.1,M.grey,-8.2,0.38,2.0));
+for(const x of [-10.6,-6.1])for(const z of [0.2,1.15,2.1]){
+  scenery.add(sph(0.42,green,x,0.65,z,1,0.8,1));
+}
+
+// Futaba Kindergarten, with a broad roof, entrance clock and fenced play yard.
+const school=new THREE.Group();school.position.set(8.35,0.35,-2.25);scenery.add(school);
+school.add(box(5.8,0.22,4.15,M.grey,0,0.11,0));
+school.add(box(5.45,1.8,3.8,pink,0,1.12,0));
+school.add(hipRoof(6.05,0.72,4.35,roofBlue,0,2.02,0));
+for(const x of [-2.1,-1.25,1.25,2.1]){
+  school.add(box(0.73,0.91,0.09,white,x,1.3,1.92));
+  school.add(box(0.58,0.75,0.1,glass,x,1.3,1.97));
+  school.add(box(0.04,0.77,0.11,white,x,1.3,2.0));
+}
+school.add(box(1.18,1.45,0.13,wood,0,0.96,1.96));
+school.add(box(0.89,1.12,0.14,glass,0,1.02,2.0));
+school.add(box(2.05,0.15,0.9,yellow,0,1.9,2.12));
+school.add(box(2.25,0.43,0.11,glowMat(signTex('ふたば幼稚園','#f4cf51','#483c2d',false)),0,2.13,2.05));
+const clockFace=cyl(0.28,0.28,0.09,white,0,0,20);
+clockFace.rotation.x=Math.PI/2;clockFace.position.set(0,2.52,2.04);school.add(clockFace);
+school.add(box(0.035,0.21,0.04,dark,0,2.58,2.1));
+school.add(box(0.17,0.035,0.04,dark,0.07,2.51,2.1));
+for(let x=5.25;x<11.7;x+=0.48){
+  scenery.add(box(0.09,0.55,0.09,white,x,0.63,0.35));
+}
+scenery.add(box(6.5,0.07,0.07,white,8.4,0.81,0.35));
+
+// Yellow school bus with windows, wheels and a leaf emblem.
+const bus=new THREE.Group();bus.position.set(8.5,0.39,3.85);scenery.add(bus);
+bus.add(box(3.45,0.88,1.28,yellow,0,0.65,0));
+bus.add(box(3.2,0.13,1.3,yellow,0,1.12,0));
+bus.add(box(3.5,0.13,1.31,wood,0,0.39,0));
+for(const side of [-1,1]){
+  for(let x=-1.25;x<1.4;x+=0.52)bus.add(box(0.4,0.4,0.06,glass,x,0.89,side*0.65));
+  for(const x of [-1.05,1.05]){
+    const wheel=cyl(0.24,0.24,0.13,hair,0,0,16);
+    wheel.rotation.x=Math.PI/2;wheel.position.set(x,0.27,side*0.65);bus.add(wheel);
+    const hub=cyl(0.11,0.11,0.15,M.grey,0,0,12);
+    hub.rotation.x=Math.PI/2;hub.position.copy(wheel.position);bus.add(hub);
+  }
+}
+bus.add(box(0.08,0.4,1.02,glass,1.74,0.88,0));
+for(const z of [-0.43,0.43])bus.add(box(0.09,0.16,0.18,white,1.76,0.55,z));
+
+// Playground slide, sandbox and swing.
+scenery.add(box(3.3,0.09,2.3,cream,8.3,0.38,1.65));
+const slide=box(0.66,0.1,1.55,red,10.0,0.85,1.5);
+slide.rotation.x=0.58;scenery.add(slide);
+for(const x of [9.65,10.35]){
+  scenery.add(beam(x,0.4,0.9,x,1.35,0.9,blue,0.07));
+  scenery.add(beam(x,1.35,0.9,x,0.5,2.15,yellow,0.055));
+}
+scenery.add(box(1.15,0.13,1.0,wood,6.9,0.42,1.55));
+scenery.add(box(0.95,0.07,0.8,cream,6.9,0.5,1.55));
+
+// A small swing frame beside the kindergarten sandpit.
+for(const x of [5.45,6.55]){
+  scenery.add(beam(x,0.4,1.05,x,1.8,1.6,blue,0.055));
+  scenery.add(beam(x,0.4,2.15,x,1.8,1.6,blue,0.055));
+}
+scenery.add(beam(5.45,1.8,1.6,6.55,1.8,1.6,yellow,0.065));
+for(const x of [5.8,6.2])scenery.add(beam(x,1.77,1.6,x,0.84,1.6,dark,0.02));
+scenery.add(box(0.58,0.09,0.34,red,6,0.82,1.6));
+
+// Himawari's stroller in the Nohara garden.
+const stroller=new THREE.Group();stroller.position.set(-10.25,0.4,4.65);scenery.add(stroller);
+stroller.add(box(0.73,0.22,0.92,pink,0,0.5,0));
+stroller.add(sph(0.21,skin,0,0.75,0.2,1,0.95,0.9));
+stroller.add(sph(0.075,hair,0,0.92,0.16,0.7,1,0.7));
+stroller.add(sph(0.025,hair,-0.07,0.76,0.37));
+stroller.add(sph(0.025,hair,0.07,0.76,0.37));
+for(const x of [-0.38,0.38]){
+  for(const z of [-0.32,0.32]){
+    const wheel=cyl(0.14,0.14,0.08,dark,0,0,12);
+    wheel.rotation.z=Math.PI/2;wheel.position.set(x,0.16,z);stroller.add(wheel);
+  }
+  stroller.add(beam(x,0.35,-0.3,x,0.91,-0.58,wood,0.035));
+}
+stroller.add(beam(-0.38,0.91,-0.58,0.38,0.91,-0.58,wood,0.045));
+
+// Stylized character figures, with Shin-chan's thick brows and red shirt.
+function child(x,z,shirt,shorts,scale=1,shin=false){
+  const c=new THREE.Group();c.position.set(x,0.39,z);c.scale.setScalar(scale);(shin?g:scenery).add(c);
+  for(const dx of [-0.18,0.18]){
+    c.add(box(0.17,0.34,0.18,skin,dx,0.38,0));
+    c.add(box(0.18,0.13,0.19,white,dx,0.22,0));
+    c.add(sph(0.2,shin?yellow:blue,dx,0.12,0.06,0.62,0.5,1.05));
+  }
+  c.add(box(0.65,0.28,0.39,shorts,0,0.6,0));
+  c.add(box(0.72,0.46,0.42,shirt,0,0.91,0));
+  const arms=[];
+  for(const side of [-1,1]){
+    const arm=new THREE.Group();arm.position.set(side*0.38,1.06,0);c.add(arm);
+    arm.rotation.z=side*0.38;
+    arm.add(box(0.18,0.22,0.32,shirt,side*0.05,-0.1,0));
+    arm.add(box(0.14,0.24,0.15,skin,side*0.06,-0.3,0));
+    arm.add(sph(0.11,skin,side*0.06,-0.43,0));arms.push(arm);
+  }
+  const head=new THREE.Group();head.position.y=1.43;c.add(head);
+  head.add(sph(0.51,skin,0,0,0,1.1,0.87,0.84));
+  head.add(sph(0.51,hair,0,0.28,-0.08,1.03,0.48,0.85));
+  for(const side of [-1,1]){
+    head.add(sph(0.11,skin,side*0.53,-0.03,0));
+    head.add(sph(0.095,white,side*0.17,0.015,0.38,0.85,1.1,0.48));
+    head.add(sph(0.047,hair,side*0.17,0.015,0.425,0.75,1.1,0.48));
+    const brow=box(shin?0.27:0.2,shin?0.09:0.055,0.075,hair,side*0.19,0.17,0.39);
+    brow.rotation.z=side*-0.13;head.add(brow);
+  }
+  head.add(sph(0.07,skin,0,-0.1,0.42,1,0.75,1));
+  head.add(sph(0.065,wood,0.04,-0.24,0.36,1,0.3,0.35));
+  if(!shin){
+    head.add(sph(0.54,yellow,0,0.32,-0.02,1.12,0.07,0.91));
+    head.add(sph(0.42,yellow,0,0.4,-0.04,1.05,0.52,0.95));
+  }
+  return {c,arms,head};
+}
+const shin=child(-8.35,3.65,red,yellow,1.08,true);
+ANIM.push(t=>{shin.arms[1].rotation.z=2.25+Math.sin(t*2.1)*0.16;shin.head.rotation.y=Math.sin(t*0.65)*0.14;});
+child(-10.0,3.1,pink,purple,0.83);
+child(6.3,2.75,purple,blue,0.79);
+child(7.45,2.7,purple,blue,0.77);
+const shiro=new THREE.Group();shiro.position.set(-6.7,0.4,3.65);g.add(shiro);
+shiro.add(sph(0.31,white,0,0.33,0,1.05,0.86,1.2));
+shiro.add(sph(0.26,white,0,0.5,0.27,1.1,0.95,0.9));
+for(const side of [-1,1]){
+  shiro.add(sph(0.14,white,side*0.23,0.48,0.19,0.7,1.25,0.8));
+  shiro.add(sph(0.044,hair,side*0.105,0.55,0.475));
+  for(const z of [-0.18,0.18])shiro.add(sph(0.09,white,side*0.18,0.13,z));
+}
+shiro.add(sph(0.065,hair,0,0.45,0.49));
+const tail=sph(0.15,white,0,0.44,-0.36,0.75,1.1,0.8);shiro.add(tail);
+ANIM.push(t=>{tail.position.x=Math.sin(t*3)*0.07;});
+// Small doghouse and a red mailbox.
+scenery.add(box(0.9,0.65,0.85,cream,-10.65,0.68,2.5));
+scenery.add(hipRoof(1.1,0.35,1.05,roofRed,-10.65,1.0,2.5));
+scenery.add(box(0.42,0.45,0.08,dark,-10.65,0.57,2.94));
+scenery.add(box(0.1,0.75,0.1,wood,-6.0,0.75,3.0));
+scenery.add(box(0.42,0.32,0.31,red,-6.0,1.12,3.0));
+scenery.add(tree(-11.0,-5.4,0.9));scenery.add(tree(11.0,-5.3,0.9,pinkTree));
+for(const x of [-11.2,-10.6,-10.0,-9.4,5.6,6.2,6.8,7.4]){
+  scenery.add(sph(0.19,green,x,0.55,-4.95,1.2,0.8,1));
+  scenery.add(sph(0.105,x<0?pink:yellow,x,0.73,-4.95));
+}
+// Merge the fixed scenery by material. The train and figures keep their animation.
+scenery.updateMatrixWorld(true);
+const inverse=scenery.matrixWorld.clone().invert(), batches=new Map();
+scenery.traverse(o=>{
+  if(!o.isMesh)return;
+  const geo=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
+  for(const key of Object.keys(geo.attributes))
+    if(!['position','normal','uv'].includes(key))geo.deleteAttribute(key);
+  if(!geo.attributes.normal)geo.computeVertexNormals();
+  if(!geo.attributes.uv)geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
+  geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse,o.matrixWorld));
+  if(!batches.has(o.material))batches.set(o.material,[]);
+  batches.get(o.material).push(geo);
+});
+scenery.clear();
+for(const [mat,parts] of batches){
+  const geo=mergeGeometries(parts,false);parts.forEach(part=>part.dispose());
+  if(!geo)continue;
+  const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=true;mesh.receiveShadow=true;scenery.add(mesh);
+}
 } },
 {id:'kichijoji', name:'吉祥寺', x:0, z:0, h:2.8, desc:'东京人最想住的街区：井之头公园的天鹅船、SUNROAD 商店街、口琴横丁的小酒馆巷，也是去吉卜力美术馆的门户站。', make:g=>{
 g.add(box(11.5,0.3,10, std({color:0x74a75e,roughness:1}), 0,0.15,0));

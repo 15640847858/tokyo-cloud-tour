@@ -608,7 +608,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.17';
+const BUILD='20261219.19';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -1006,8 +1006,95 @@ function metaHtml(s){ const m=locMeta(s.id); if(!m) return '';
   else { const qs=STQ[s.id]||[]; linked=m[0].split(' / ').map((pt,i)=>wrap(pt, qs[i]||pt)).join(' / '); }
   return '<div class="meta">'+T('nearestStation')+linked+'<br>'+m[1]+'</div>'; }
 let carTimer=null, carList=[], carIdx=0;
+// Resolve freely licensed photographs from the corresponding Japanese articles.
+const PHOTO_TARGETS={
+  gotokuji:['豪徳寺','豪徳寺|Gotokuji'],jindaiji:['深大寺','深大寺|Jindaiji'],
+  shibamata:['柴又帝釈天','柴又|Shibamata|Taishakuten'],
+  edotokyo:['江戸東京たてもの園','たてもの園|Edo.Tokyo|Tatemono'],
+  nakano:['中野ブロードウェイ','中野ブロードウェイ|Nakano.Broadway'],
+  kasai:['葛西臨海水族園','葛西臨海水族園|Kasai'],
+  racecourse:['東京競馬場','東京競馬場|Tokyo.Racecourse'],
+  ndl:['国立国会図書館','国立国会図書館|National.Diet.Library'],
+  diet:['国会議事堂','国会議事堂|National.Diet'],
+  shugiin:['国会議事堂','国会議事堂|National.Diet'],
+  sangiin:['国会議事堂','国会議事堂|National.Diet']
+};
+const photoCache=new Map(), photoRequests=new Map();
+function photoWords(){
+  return ({zh:['正在加载实景照片','查看 Wikimedia 图库'],ja:['写真を読み込み中','Wikimedia で写真を見る'],
+    en:['Loading photographs','View photos on Wikimedia'],ko:['사진 불러오는 중','위키미디어 사진 보기'],
+    hi:['तस्वीरें लोड हो रही हैं','विकिमीडिया पर तस्वीरें देखें']})[LANG];
+}
+async function wikiQuery(host,params){
+  const url=new URL('https://'+host+'/w/api.php');
+  url.search=new URLSearchParams({action:'query',format:'json',formatversion:'2',origin:'*',...params});
+  const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),12000);
+  try{
+    const response=await fetch(url,{signal:controller.signal});
+    if(!response.ok)throw new Error('Photo service unavailable');
+    const data=await response.json();
+    if(data.error)throw new Error('Photo service unavailable');
+    return data.query||{};
+  }finally{clearTimeout(timer);}
+}
+function plainCredit(value){
+  return new DOMParser().parseFromString(String(value||''),'text/html').body.textContent.trim().replace(/\s+/g,' ').slice(0,180);
+}
+async function resolvePhotos(id){
+  const target=PHOTO_TARGETS[id];
+  if(!target)return [];
+  const [page,pattern]=target;
+  if(photoRequests.has(page))return photoRequests.get(page);
+  const request=(async()=>{
+    const q=await wikiQuery('ja.wikipedia.org',{titles:page,redirects:'1',prop:'pageimages|images',piprop:'name',imlimit:'40'});
+    const article=(q.pages||[])[0];
+    if(!article)return [];
+    const match=new RegExp(pattern,'i'), raster=/\.(jpe?g|png|webp)$/i;
+    const exclude=/logo|map|plan|diagram|flag|icon|symbol|地図|案内図|ロゴ|紋章/i;
+    const files=[];
+    if(article.pageimage&&raster.test(article.pageimage)&&!exclude.test(article.pageimage))files.push(article.pageimage);
+    for(const entry of article.images||[]){
+      const name=entry.title.replace(/^File:|^ファイル:/,'');
+      if(raster.test(name)&&!exclude.test(name)&&match.test(name)&&!files.includes(name))files.push(name);
+    }
+    if(!files.length)return [];
+    const info=await wikiQuery('commons.wikimedia.org',{titles:files.slice(0,5).map(n=>'File:'+n).join('|'),
+      redirects:'1',prop:'imageinfo',iiprop:'url|size|mime|extmetadata',iiurlwidth:'960'});
+    return (info.pages||[]).flatMap(p=>{
+      const im=(p.imageinfo||[])[0], m=im&&im.extmetadata;
+      if(!im||!m||!/^image\/(jpeg|png|webp)$/i.test(im.mime||''))return [];
+      const license=plainCredit(m.LicenseShortName&&m.LicenseShortName.value);
+      if(!/^(CC BY(?:-SA)?(?: [\d.]+)?|CC0(?: [\d.]+)?|Public domain|Public Domain|PD(?:-.*)?)$/i.test(license))return [];
+      if(im.width<500||im.height<300||im.width/im.height>4)return [];
+      const artist=plainCredit(m.Artist&&m.Artist.value)||'Wikimedia Commons';
+      return [{url:im.thumburl||im.url,credit:artist+' · '+license+' · Wikimedia Commons',source:im.descriptionurl}];
+    }).slice(0,3);
+  })();
+  photoRequests.set(page,request);
+  try{return await request;}catch(error){photoRequests.delete(page);throw error;}
+}
+function loadSpotPhotos(s){
+  if(!PHOTO_TARGETS[s.id]||photoCache.has(s.id))return;
+  const holder=document.getElementById('photoStatus');
+  resolvePhotos(s.id).then(photos=>{
+    photoCache.set(s.id,photos);
+    if(window.__cur&&window.__cur.s===s&&infoEl.style.display!=='none'&&photos.length)showInfo(s);
+    else if(holder&&holder.isConnected)showPhotoFallback(holder,s.id);
+  }).catch(()=>{if(holder&&holder.isConnected)showPhotoFallback(holder,s.id);});
+}
+function showPhotoFallback(holder,id){
+  holder.replaceChildren();
+  const link=document.createElement('a');
+  link.href='https://commons.wikimedia.org/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(PHOTO_TARGETS[id][0]);
+  link.target='_blank';link.rel='noopener';link.textContent=photoWords()[1];holder.append(link);
+}
 function stopCar(){ if(carTimer){ clearInterval(carTimer); carTimer=null; } }
-function carRender(){ const im=document.getElementById('carImg'); if(!im||!carList.length) return; const it=carList[carIdx]; im.src=it.url; im.classList.remove('kb'); void im.offsetWidth; im.classList.add('kb'); const c=document.getElementById('carCredit'); if(c) c.textContent=T('photoCredit')+it.credit; const cnt=document.getElementById('carCnt'); if(cnt) cnt.textContent=(carIdx+1)+' / '+carList.length; document.querySelectorAll('.carDots i').forEach((d,j)=>d.classList.toggle('on', j===carIdx)); }
+function carRender(){ const im=document.getElementById('carImg'); if(!im||!carList.length) return; const it=carList[carIdx]; im.src=it.url; im.classList.remove('kb'); void im.offsetWidth; im.classList.add('kb'); const c=document.getElementById('carCredit'); if(c){ c.textContent=T('photoCredit')+it.credit;
+    if(it.source&&/^https:\/\/commons\.wikimedia\.org\//.test(it.source)){
+      const a=document.createElement('a');a.href=it.source;a.target='_blank';a.rel='noopener';
+      a.textContent=' ↗';a.setAttribute('aria-label','Wikimedia Commons');c.append(a);
+    }
+  } const cnt=document.getElementById('carCnt'); if(cnt) cnt.textContent=(carIdx+1)+' / '+carList.length; document.querySelectorAll('.carDots i').forEach((d,j)=>d.classList.toggle('on', j===carIdx)); }
 function restartCar(){ stopCar(); if(carList.length>1) carTimer=setInterval(()=>{ carIdx=(carIdx+1)%carList.length; carRender(); }, 3500); }
 function carGo(d){ if(!carList.length) return; carIdx=(carIdx+d+carList.length)%carList.length; carRender(); restartCar(); }
 function allSpotsMap(){ const M2={}; spots.forEach(sp=>{ M2[sp.id]=sp; }); pickables.forEach(g=>{ const sp=g.userData.spot; if(sp&&sp.id&&!M2[sp.id]) M2[sp.id]=sp; }); return M2; }
@@ -1016,14 +1103,20 @@ function detHtml(inf){ return (inf.details||[]).map(d=>'<h4>'+d[0]+'</h4><p>'+d[
 function nearHtml(s){ const me=WXGEO[s.id]; if(!me) return ''; const AM=allSpotsMap(); const list=Object.keys(WXGEO).filter(id=>id!==s.id&&AM[id]).map(id=>({id, name:sName(AM[id]), km:havKm(me, WXGEO[id])})).sort((a,b)=>a.km-b.km).slice(0,4);
   return '<h4>'+T('nearTitle')+'</h4>'+list.map(n=>'<div class="nearRow"><span>'+n.name+' · '+T('approx')+' '+(n.km<1?Math.round(n.km*1000)+' m':n.km.toFixed(1)+' km')+'</span><button class="nearBtn" data-sid="'+n.id+'">'+T('goTo')+'</button></div>').join('')+'<div class="credit">'+T('nearNote')+'</div>'; }
 function goNav(s){ if(!s) return; const nm=(s.id==='hnd'||s.id==='nrt') ? s.name : (sName(s) || s.name); window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(nm+' 东京'), '_blank', 'noopener'); }
-function showInfo(s){ clearStampFx(); hideWelcomeToast(); infoEl.style.display=''; infoEl.classList.add('hasSpot','cmp'); paintSheetToggle(); infoEl.classList.remove('popIn'); void infoEl.offsetWidth; infoEl.classList.add('popIn'); const m=locMeta(s.id); const inf=locInf(s.id); window.__cur={type:'spot', s}; stopCar();
+function showInfo(s){ clearStampFx(); hideWelcomeToast(); infoEl.style.display=''; infoEl.classList.add('hasSpot','cmp'); paintSheetToggle(); infoEl.classList.remove('popIn'); void infoEl.offsetWidth; infoEl.classList.add('popIn'); const m=locMeta(s.id); const rawInf=locInf(s.id); const inf=photoCache.get(s.id)?.length?{...rawInf,imgs:photoCache.get(s.id)}:rawInf; window.__cur={type:'spot', s}; stopCar();
   const gq=encodeURIComponent(GMAPS[s.id]||s.name);
   const actions='<div class="actions"><button class="actbtn ghost" id="inspectBtn"></button><button class="actbtn ghost" id="recordQuest" style="display:none"></button><button class="actbtn" id="goBtn">'+T('directions')+'</button><a class="actbtn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+gq+'">'+T('gmaps')+' \u2197</a><button class="actbtn ghost" id="stampBtn">🖌 盖御朱印</button><button class="actbtn ghost" id="favBtn">☆ 收藏</button><button class="actbtn ghost" id="ambBtn">🔊 环境音</button><button class="actbtn ghost" id="shareBtn">🔗 分享</button></div>';
   if(inf){
     carList = (inf.imgs && inf.imgs.length) ? inf.imgs : (inf.img?[{url:inf.img, credit:inf.credit||''}]:[]);
     carIdx=0;
     const car = carList.length? '<div class="car"><img id="carImg" alt="'+s.name+'">'+(carList.length>1?'<button class="carBtn prev" id="carPrev" aria-label="'+T('prevImg')+'">‹</button><button class="carBtn next" id="carNext" aria-label="'+T('nextImg')+'">›</button><div class="carDots">'+carList.map(()=>'<i></i>').join('')+'</div>':'')+'</div>' : '';
-    infoBody.innerHTML=car+'<h3>'+sName(s)+'</h3><div class="facts">'+inf.facts+'</div>'+(BEST[s.id]?'<span class="bestTag">'+BEST_ICON[BEST[s.id]]+' '+T('bt_'+BEST[s.id])+'</span>':'')+'<div class="wxLine" id="wxLine"></div>'+actions+'<div class="gtabs"><button class="gtab on" data-p="ov">'+T('tabOverview')+'</button><button class="gtab" data-p="gd">'+T('tabGuide')+'</button><button class="gtab" data-p="nb">'+T('tabNearby')+'</button></div><div class="gpanel" data-p="ov"><h4>'+T('history')+'</h4><p>'+inf.hist+'</p>'+(m?metaHtml(s):'')+'</div><div class="gpanel" data-p="gd" style="display:none"><h4>'+T('guideQuick')+'</h4><p>'+inf.now+'</p>'+detHtml(inf)+'<div class="credit">'+T('priceNote')+'</div></div><div class="gpanel" data-p="nb" style="display:none">'+nearHtml(s)+'</div>'+(carList.length?'<div class="credit" id="carCredit"></div>':'');
+    const photoStatus=(!carList.length&&PHOTO_TARGETS[s.id])?'<div class="credit" id="photoStatus"></div>':'';
+    infoBody.innerHTML=car+photoStatus+'<h3>'+sName(s)+'</h3><div class="facts">'+inf.facts+'</div>'+(BEST[s.id]?'<span class="bestTag">'+BEST_ICON[BEST[s.id]]+' '+T('bt_'+BEST[s.id])+'</span>':'')+'<div class="wxLine" id="wxLine"></div>'+actions+'<div class="gtabs"><button class="gtab on" data-p="ov">'+T('tabOverview')+'</button><button class="gtab" data-p="gd">'+T('tabGuide')+'</button><button class="gtab" data-p="nb">'+T('tabNearby')+'</button></div><div class="gpanel" data-p="ov"><h4>'+T('history')+'</h4><p>'+inf.hist+'</p>'+(m?metaHtml(s):'')+'</div><div class="gpanel" data-p="gd" style="display:none"><h4>'+T('guideQuick')+'</h4><p>'+inf.now+'</p>'+detHtml(inf)+'<div class="credit">'+T('priceNote')+'</div></div><div class="gpanel" data-p="nb" style="display:none">'+nearHtml(s)+'</div>'+(carList.length?'<div class="credit" id="carCredit"></div>':'');
+    const photoHolder=document.getElementById('photoStatus');
+    if(photoHolder){
+      if(photoCache.has(s.id))showPhotoFallback(photoHolder,s.id);
+      else {photoHolder.textContent=photoWords()[0];loadSpotPhotos(s);}
+    }
     infoBody.querySelectorAll('.gtab').forEach(btn=>{ btn.onclick=()=>{ infoBody.querySelectorAll('.gtab').forEach(b=>b.classList.toggle('on', b===btn)); infoBody.querySelectorAll('.gpanel').forEach(pn=>{ pn.style.display=(pn.dataset.p===btn.dataset.p)?'':'none'; }); }; });
     infoBody.querySelectorAll('.nearBtn').forEach(btn=>{ btn.onclick=()=>{ const t=allSpotsMap()[btn.dataset.sid]; if(t){ flyTo(t.x,t.z,34,24); selectGroup(SPOT_GROUPS[t.id]||t); showInfo(t); } }; });
     if(carList.length){ carRender(); restartCar(); const pv=document.getElementById('carPrev'), nx=document.getElementById('carNext'); if(pv) pv.onclick=()=>carGo(-1); if(nx) nx.onclick=()=>carGo(1);
