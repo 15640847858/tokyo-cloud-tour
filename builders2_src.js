@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { M, ANIM, box, cyl, cone, sph, beam, cnv, std, texMat, glowMat, facadeTex, glassTex, signTex, hipRoof, tree, pinkTree, treeMat, people, blink, kawaraTex, paveTex } from './builders.js';
+import { M, ANIM, box, cyl, cone, sph, beam, cnv, std, texMat, glowMat, facadeTex, glassTex, signTex, hipRoof, tree, pinkTree, treeMat, people, blink, kawaraTex, paveTex, tor } from './builders.js';
 
 // 第二批景点模块（builders.js 接近部署体积上限后拆分，index/audio 合并 spots+spots2）
 export const spots2 = [
@@ -273,26 +273,65 @@ yok.add(box(1.6,0.4,0.08, glowMat(signTex('ハーモニカ横丁','#5b2100','#ff
 g.add(tree(-4.9,3.9,1.1)); g.add(tree(3.4,4.2,1.0,pinkTree)); g.add(tree(5.1,2.4,0.95)); g.add(tree(-5.2,-0.4,1.0)); g.add(tree(1.8,-3.0,0.85));
 people(g,8,-3.8,4.0,-2.6,1.4,0.32);
 } },
-{id:'teamlab', name:'teamLab Planets', x:0, z:0, h:3.0, desc:'把身体浸进艺术里：脱鞋赤脚走过及膝的水面，锦鲤在腿边游动，无限水晶宇宙在头顶闪烁。外国游客人气第一梯队的沉浸式美术馆。', make:g=>{
-g.add(box(11.5,0.3,10, std({color:0x14171c,roughness:0.4,metalness:0.3}), 0,0.15,0));
-const pool=box(7.6,0.1,4.6, std({color:0x1b2a38,roughness:0.08,metalness:0.65}), 0.4,0.33,1.9); g.add(pool);
-const dotC=[0x53e9dc,0xff7ad9,0xffd76a,0x9fd0ff];
-for(let i=0;i<26;i++){ const dx=-3.0+((i*37)%70)/10, dz=0.2+((i*53)%34)/10;
-  g.add(sph(0.055, std({color:dotC[i%4],emissive:dotC[i%4],emissiveIntensity:1.6,roughness:0.3}), dx,0.42,dz, 1,0.6,1)); }
-const hall=new THREE.Group(); hall.position.set(0.3,0.3,-2.6); g.add(hall);
-hall.add(box(7.0,2.7,4.0, std({color:0x1a1d22,roughness:0.7}), 0,1.35,0));
-hall.add(box(3.9,0.6,0.12, glowMat(signTex('teamLab Planets','#0b0e13','#aef3ff',false)), 0,2.15,2.03));
-hall.add(box(1.5,1.6,0.1, std({color:0xdff6ff,emissive:0x9fd8ff,emissiveIntensity:1.2,roughness:0.2}), -1.2,0.8,2.03));
-hall.add(box(1.1,1.1,0.1, std({color:0xffe9a8,emissive:0xffc95e,emissiveIntensity:0.9,roughness:0.2}), 1.4,0.55,2.03));
-const wf=box(1.9,2.2,0.16, M.water, 3.1,1.1,1.2); wf.rotation.z=0.5; hall.add(wf);
+{id:'teamlab', name:'teamLab Planets', x:0, z:0, h:3.5, desc:'把身体浸进光影与水面之中，体验沉浸式数字艺术。', make:g=>{
+// 浅石墨色金属外墙，保留展馆的暗色工业外观。
+const wallTex=cnv(512,256,(c,w,h)=>{
+  c.fillStyle='#40515e';c.fillRect(0,0,w,h);
+  for(let x=0;x<w;x+=32){
+    c.fillStyle=x%64?'#394a57':'#435560';c.fillRect(x+2,0,29,h);
+    c.fillStyle='rgba(172,198,212,.22)';c.fillRect(x+2,0,2,h);
+    c.fillStyle='rgba(16,28,39,.42)';c.fillRect(x+30,0,2,h);
+  }
+  c.fillStyle='rgba(180,198,205,.16)';c.fillRect(0,120,w,2);
+});
+wallTex.colorSpace=THREE.SRGBColorSpace;
+const cladding=texMat(wallTex,{roughness:0.72,metalness:0.18});
+const trim=std({color:0x667984,roughness:0.56,metalness:0.32});
+const roof=std({color:0x344752,roughness:0.8,metalness:0.12});
+const glass=std({color:0x527888,roughness:0.22,metalness:0.3,emissive:0x234857,emissiveIntensity:0.22});
+const led=std({color:0x8ad8df,emissive:0x58aebb,emissiveIntensity:0.38,roughness:0.4});
+g.add(box(11.5,0.3,10,std({color:0x61707a,roughness:0.92}),0,0.15,0));
+const pool=box(7.6,0.10,4.6,std({color:0x367b89,roughness:0.19,metalness:0.28}),0.4,0.33,1.9);g.add(pool);
+for(const x of [-3.45,4.25]) g.add(box(0.09,0.08,4.65,trim,x,0.37,1.9));
+for(const z of [-0.42,4.22]) g.add(box(7.75,0.08,0.09,trim,0.4,0.37,z));
+const rippleMats=[0x63c5ce,0x799cdc,0xbd83c9].map(color=>new THREE.MeshBasicMaterial({color,transparent:true,opacity:0.5,depthWrite:false}));
+[[-2.1,1.2],[0.1,2.6],[2.6,1.1]].forEach(([x,z],i)=>{
+  for(let r=1;r<=3;r++) g.add(tor(r*0.17,0.009,rippleMats[i],x,0.39,z,Math.PI/2));
+});
+const hall=new THREE.Group();hall.position.set(0.3,0.3,-2.6);g.add(hall);
+// 后墙、侧墙和屋顶形成真实进深，入口留出可见开口。
+hall.add(box(7,2.7,0.2,cladding,0,1.35,-1.9));
+for(const x of [-3.4,3.4]) hall.add(box(0.2,2.7,4,cladding,x,1.35,0));
+hall.add(box(7,0.18,4,roof,0,2.65,0));
+hall.add(box(7.18,0.12,4.16,trim,0,2.78,0));
+hall.add(box(6.9,0.08,3.9,roof,0,2.86,0));
+for(const z of [-1.95,1.95]) hall.add(box(7.2,0.16,0.12,trim,0,2.88,z));
+for(const x of [-3.52,3.52]) hall.add(box(0.12,0.16,4.1,trim,x,2.88,0));
+for(const x of [-2.9,2.9]) hall.add(box(1.0,2.55,0.22,cladding,x,1.28,1.9));
+hall.add(box(5.1,0.62,0.25,cladding,0,2.37,1.9));
+hall.add(box(4.9,0.45,0.08,glowMat(signTex('teamLab Planets','#31434e','#d1f5ff',false)),0,2.4,2.06));
+hall.add(box(5.4,0.11,0.75,trim,0,2.02,2.18));
+hall.add(box(5.0,0.035,0.48,led,0,1.96,2.21));
+for(const x of [-1.6,0,1.6]){
+  hall.add(box(1.48,1.82,0.06,glass,x,0.94,0.75));
+  hall.add(box(0.045,1.86,0.10,trim,x-0.75,0.94,0.79));
+  hall.add(box(0.035,0.33,0.08,trim,x+0.53,0.92,0.81));
+}
+for(const x of [-2.4,0,2.4]){
+  hall.add(box(1.15,0.22,0.85,trim,x,3.0,-0.65));
+  for(let j=0;j<4;j++) hall.add(box(0.92,0.025,0.055,roof,x,3.12,-0.94+j*0.18));
+}
+for(const side of [-1,1]){
+  for(let i=0;i<9;i++) hall.add(box(0.035,2.52,0.045,trim,side*3.51,1.3,-1.75+i*0.43));
+}
 people(g,5,-2.6,2.8,1.2,3.4,0.4);
-const trk=new THREE.Group(); trk.position.set(-0.5,0.3,4.55); g.add(trk);
-trk.add(box(9.5,0.2,1.0, M.grey, 0,1.35,0));
-[-4,-1.4,1.4,4].forEach(x=>trk.add(box(0.16,1.3,0.16, M.grey, x,0.65,0)));
-const yt=new THREE.Group(); yt.position.set(-1.5,1.62,4.55); g.add(yt);
-yt.add(box(2.3,0.55,0.8, M.white, 0,0.27,0));
-yt.add(box(2.3,0.13,0.82, std({color:0x7fc4c9,roughness:0.5}), 0,0.42,0));
-g.add(tree(5.2,-4.2,0.9)); g.add(tree(-5.3,-4.0,0.95)); g.add(tree(5.3,3.4,0.85));
+const trk=new THREE.Group();trk.position.set(-0.5,0.3,4.55);g.add(trk);
+trk.add(box(9.5,0.2,1,M.grey,0,1.35,0));
+[-4,-1.4,1.4,4].forEach(x=>trk.add(box(0.16,1.3,0.16,M.grey,x,0.65,0)));
+const yt=new THREE.Group();yt.position.set(-1.5,1.62,4.55);g.add(yt);
+yt.add(box(2.3,0.55,0.8,M.white,0,0.27,0));
+yt.add(box(2.3,0.13,0.82,std({color:0x7fc4c9,roughness:0.5}),0,0.42,0));
+g.add(tree(5.2,-4.2,0.9));g.add(tree(-5.3,-4.0,0.95));g.add(tree(5.3,3.4,0.85));
 } },
 {id:'kawagoe', name:'川越', x:0, z:0, h:3.6, desc:'「小江户」川越：藏造老街、时之钟和菓子屋横丁把江户到昭和的街景叠在一起，从池袋坐电车约 30 分钟的一日游小城。', make:g=>{
 g.add(box(11.5,0.3,10, texMat(paveTex(),{roughness:1}), 0,0.15,0));
