@@ -582,7 +582,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.05';
+const BUILD='20261219.06';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -710,7 +710,7 @@ composer.addPass(new OutputPass());
 if(matchMedia('(pointer:coarse)').matches) bloomPass.enabled=false;
 
 // 基础材质
-import { M, ANIM, RND, label, spots as _spotsMain, box, cyl, cone, sph, beam, ring, tor, cnv, std, texMat, glowMat, facadeTex, glassTex, signTex, hipRoof, tree, pinkTree, treeMat, people, blink , buildCity } from './builders.js';
+import { M, ANIM, RND, label, spots as _spotsMain, box, cyl, cone, sph, beam, ring, tor, cnv, std, texMat, glowMat, facadeTex, glassTex, signTex, hipRoof, tree, pinkTree, treeMat, people, blink , buildCity, refineArchitecture } from './builders.js';
 import { spots2 } from './builders2.js';
 const spots = _spotsMain.concat(spots2);
 import { airportHND, airportNRT } from './airports.js'
@@ -795,7 +795,7 @@ const pickables=[];
 const SPOT_GROUPS={};
 spots.forEach(s=>{
   const g=new THREE.Group(); g.position.set(s.x,0,s.z); g.scale.setScalar((s.id==='disney'||s.id==='sensoji'||s.id==='fuji'||s.id==='kamakura'||s.id==='kasukabe'||s.id==='kawagoe')?0.68:0.59);
-  const inner=new THREE.Group(); s.make(inner); g.add(inner); g.userData.inner=inner;
+  const inner=new THREE.Group(); s.make(inner); refineArchitecture(inner); g.add(inner); g.userData.inner=inner;
   const lb=label(sName(s), 0.95); lb.position.y=s.h+2; g.add(lb); g.userData.labelSprite=lb;
   g.userData.spot=s; g.traverse(o=>{o.userData.spot=s;}); scene.add(g); pickables.push(g); SPOT_GROUPS[s.id]=g;
 });
@@ -862,8 +862,9 @@ if(!window.towerLight){ const pl=new THREE.PointLight(0xff7a26, 0, 62, 1.6); pl.
 })();
 
 // 机场
-const HNDP=proj(139.780, 35.549); airportHND(HNDP[0], HNDP[1], scene, pickables);
-airportNRT(58, -44, scene, pickables);
+const HNDP=proj(139.780, 35.549);
+const airportModels=[airportHND(HNDP[0], HNDP[1], scene, pickables),airportNRT(58,-44,scene,pickables)];
+airportModels.forEach(g=>{ refineArchitecture(g); g.traverse(o=>{o.userData.spot=g.userData.spot;}); });
 
 // 路线数据（站点为真实经纬度，成田为示意起点）
 const NRTW=[58,-44];
@@ -1669,7 +1670,15 @@ const settingsSummary=document.createElement('summary');
 const settingsHeading=document.getElementById('hSetT');
 settings.before(settingsDetails); settingsDetails.append(settingsSummary,settings);
 settingsSummary.append(settingsHeading);
-panelScroll.append(settingsDetails);
+// 桌面设置紧接探索标题，窄屏继续放在菜单末尾。
+const settingsLayout=matchMedia('(min-width: 761px)');
+function placeAtlasSettings(){
+  if(settingsLayout.matches) document.getElementById('atlasTitle').after(settingsDetails);
+  else panelScroll.append(settingsDetails);
+}
+placeAtlasSettings();
+settingsDetails.open=settingsLayout.matches;
+settingsLayout.addEventListener('change',placeAtlasSettings);
 function syncMobileAtlas(){
  const words={zh:'探索东京 ↑',ja:'東京を探索 ↑',en:'Explore Tokyo ↑',ko:'도쿄 탐험 ↑',hi:'टोक्यो खोजें ↑'};
  mobileAtlas.textContent=words[LANG]||words.zh;

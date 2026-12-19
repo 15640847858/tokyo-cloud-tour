@@ -39,6 +39,16 @@ python3 scripts/preview.py --port 8000
 
 首页提供精选地标入口，点击后镜头会飞向对应景点。菜单包含景点搜索、路线、护照和可展开的设置。窄屏通过底部探索按钮打开菜单。画面像素比在移动设备和桌面上分别限制为 1.25 和 1.5，以控制渲染开销。
 
+## 建筑与飞机模型
+
+立面使用程序生成的窗格、楼板压条和幕墙竖框，按景点合并为实例网格。传统屋顶增加屋脊和檐口。机场客机使用曲线机身、翼型、发动机风扇和起落架，并以日航 A350、ANA 787 为外观参考。模型与贴图均由项目代码生成。
+
+参考资料
+
+- [Three.js 实例化示例](https://github.com/mrdoob/three.js/blob/dev/examples/webgl_instancing_scatter.html)
+- [JAL A350-900](https://www.jal.co.jp/jp/en/aircraft/conf/359.html)
+- [ANA 787](https://www.ana.co.jp/eng/aboutana/press/2011/110622-1.html)
+
 ## 素材与授权
 
 - 地图与建筑数据 © OpenStreetMap contributors

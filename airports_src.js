@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { M, label, box, cyl, cone, sph, std, texMat, glowMat, facadeTex, glassTex, signTex } from './builders.js';
+import { M, label, box, cyl, cone, sph, std, texMat, glowMat, facadeTex, glassTex, signTex, tor } from './builders.js';
 function airportTex(labelTxt){ const cv=document.createElement('canvas'); cv.width=1024; cv.height=648; const g=cv.getContext('2d'); const SX=1024/30, SZ=648/19; const X=v=>(v+15)*SX, Z=v=>(v+9.5)*SZ;
   g.fillStyle='#6f8563'; g.fillRect(0,0,1024,648);
   for(let i=0;i<2000;i++){ g.fillStyle=Math.random()>0.5?'rgba(255,255,255,0.04)':'rgba(0,0,0,0.05)'; g.fillRect(Math.random()*1024, Math.random()*648, 3, 3); }
@@ -18,39 +18,135 @@ function airportTex(labelTxt){ const cv=document.createElement('canvas'); cv.wid
   g.fillStyle='#3a3f45'; g.fillRect(0, Z(7.6), 1024, Z(8.9)-Z(7.6));
   g.fillStyle='rgba(255,255,255,0.6)'; for(let x=-14;x<14;x+=2.4) g.fillRect(X(x), Z(8.2), 22, 3);
   const t=new THREE.CanvasTexture(cv); t.anisotropy=8; t.colorSpace=THREE.SRGBColorSpace; return t; }
-function planeTex(stripe){ const cv=document.createElement('canvas'); cv.width=256; cv.height=512; const g=cv.getContext('2d');
-  g.fillStyle='#f4f6f8'; g.fillRect(0,0,256,512);
-  g.fillStyle='#dfe5ea'; g.fillRect(0,470,256,42);
-  [64,192].forEach(cx=>{ g.fillStyle='#'+stripe.toString(16).padStart(6,'0'); g.fillRect(cx-26,120,52,470);
-    g.fillStyle='rgba(20,28,38,0.88)';
-    for(let y=140;y<560;y+=17){ g.beginPath(); g.roundRect(cx-19,y,9,6,3); g.fill(); g.beginPath(); g.roundRect(cx+10,y,9,6,3); g.fill(); }
-    g.strokeStyle='rgba(40,50,62,0.55)'; g.lineWidth=2; g.strokeRect(cx-22,96,44,54); g.strokeRect(cx-22,428,44,54); });
-  const t=new THREE.CanvasTexture(cv); t.anisotropy=4; t.colorSpace=THREE.SRGBColorSpace; return t; }
-function wingGeo(span, rootC, tipC, sweep){ const sh=new THREE.Shape();
-  sh.moveTo(rootC/2, 0); sh.lineTo(-sweep+tipC/2, span/2); sh.lineTo(-sweep-tipC/2, span/2); sh.lineTo(-rootC/2, 0); sh.lineTo(-sweep-tipC/2, -span/2); sh.lineTo(-sweep+tipC/2, -span/2); sh.closePath();
-  const geo=new THREE.ExtrudeGeometry(sh, {depth:0.055, bevelEnabled:false}); geo.rotateX(-Math.PI/2); return geo; }
-function makePlane2(stripe, tail){
-  const g=new THREE.Group(); const W=M.white; const tailM=std({color:tail,roughness:0.5});
-  const fusM=texMat(planeTex(stripe),{roughness:0.35,metalness:0.08});
-  const fusGeo=new THREE.CylinderGeometry(0.31,0.31,3.3,18,1,false,Math.PI/2);
-  const fus=new THREE.Mesh(fusGeo, fusM); fus.rotation.z=Math.PI/2; fus.position.y=0.66; g.add(fus);
-  const nose=sph(0.31, W, 0,0,0); nose.scale.set(1.5,1,1); nose.position.set(1.68,0.66,0); g.add(nose);
-  const tailC=new THREE.Mesh(new THREE.CylinderGeometry(0.31,0.09,0.85,14), W); tailC.rotation.z=Math.PI/2; tailC.position.set(-1.98,0.74,0); g.add(tailC);
-  g.add(box(0.36,0.13,0.46, M.dark, 1.86,0.86,0)).children;
-  const cock=g.children[g.children.length-1]; cock.rotation.z=-0.45;
-  const wing=new THREE.Mesh(wingGeo(3.7, 0.78, 0.3, 0.62), std({color:0xd8dde2,roughness:0.38,metalness:0.35})); wing.position.set(0.02,0.44,0); g.add(wing);
-  [-1.82,1.82].forEach(z=>{ const wl=box(0.2,0.24,0.035, tailM, -0.5,0.56,z); wl.rotation.x=(z>0?-1:1)*0.25; g.add(wl); });
-  [-0.78,0.78].forEach(z=>{ g.add(box(0.24,0.17,0.045, M.grey, 0.12,0.42,z));
-    const nac=cyl(0.115,0.12,0.44, W, 0,0,12); nac.rotation.z=Math.PI/2; nac.position.set(0.14,0.3,z); g.add(nac);
-    const intake=cyl(0.095,0.095,0.03, M.dark, 0,0,12); intake.rotation.z=Math.PI/2; intake.position.set(0.37,0.3,z); g.add(intake); });
-  const finSh=new THREE.Shape(); finSh.moveTo(0.28,0); finSh.lineTo(0.06,0.78); finSh.lineTo(-0.3,0.8); finSh.lineTo(-0.52,0.02); finSh.closePath();
-  const finGeo=new THREE.ExtrudeGeometry(finSh, {depth:0.06, bevelEnabled:false}); finGeo.translate(0,0,-0.03);
-  const fin=new THREE.Mesh(finGeo, tailM); fin.position.set(-2.02,0.82,0); g.add(fin);
-  [-0.035,0.035].forEach(z=>{ const dot=sph(0.09, W, 0,0,0); dot.scale.set(1,1,0.4); dot.position.set(-2.22,1.32,z*1.6); g.add(dot); });
-  const stab=new THREE.Mesh(wingGeo(1.35, 0.4, 0.18, 0.3), std({color:0xd8dde2,roughness:0.38,metalness:0.35})); stab.position.set(-2.28,0.8,0); g.add(stab);
-  [[1.3,0,1],[-0.3,0.3,2],[-0.3,-0.3,2]].forEach(([gx,gz])=>{ g.add(cyl(0.022,0.022,0.3, M.dark, 0,0,6)).children; const leg=g.children[g.children.length-1]; leg.position.set(gx,0.18,gz);
-    const wh=cyl(0.075,0.075,0.05, M.dark, 0,0,10); wh.rotation.x=Math.PI/2; wh.position.set(gx,0.07,gz); g.add(wh); });
-  return g; }
+// 自建宽体客机模型。机身、翼型与涂装均在本地生成。
+const aircraftMaterials=new Map();
+function aircraftPaint(jal){
+  const key=jal?'JAL':'ANA';
+  if(aircraftMaterials.has(key)) return aircraftMaterials.get(key);
+  const c=document.createElement('canvas'); c.width=1024; c.height=512;
+  const g=c.getContext('2d'); g.fillStyle='#f3f5f6'; g.fillRect(0,0,1024,512);
+  // UV 的上下边缘位于机背，侧面位于画布的四分之一处。
+  for(const side of [1,-1]){
+    g.save();
+    if(side<0){ g.translate(1024,512); g.rotate(Math.PI); }
+    const mid=128;
+    if(!jal){
+      g.fillStyle='#123c84'; g.fillRect(55,mid+23,900,8);
+      g.fillStyle='#27a6d7'; g.fillRect(55,mid+32,900,4);
+      g.beginPath(); g.moveTo(70,mid+25); g.lineTo(8,mid+67); g.lineTo(100,mid+48); g.lineTo(220,mid+30); g.fill();
+    }else{
+      g.fillStyle='#d5dce2'; g.fillRect(80,mid+36,870,3);
+    }
+    for(let i=0;i<35;i++){
+      const x=190+i*19;
+      g.fillStyle='#a6b2bd'; g.beginPath(); g.roundRect(x-1,mid-8,11,16,5); g.fill();
+      g.fillStyle='#304657'; g.beginPath(); g.roundRect(x,mid-7,9,13,4); g.fill();
+      g.fillStyle='rgba(194,217,231,.6)'; g.fillRect(x+2,mid-5,5,2);
+    }
+    for(const x of [165,328,538,797]){
+      g.strokeStyle='#82929f'; g.lineWidth=2; g.beginPath(); g.roundRect(x,mid-17,14,42,3); g.stroke();
+      g.fillStyle='#566c7a'; g.fillRect(x+8,mid+5,3,2);
+    }
+    g.fillStyle='#273b4c';
+    g.beginPath(); g.moveTo(903,mid-20); g.lineTo(955,mid-14); g.lineTo(968,mid+1); g.lineTo(912,mid+2); g.closePath(); g.fill();
+    g.strokeStyle='#d2dce4'; g.lineWidth=3; g.beginPath(); g.moveTo(931,mid-18); g.lineTo(937,mid+2); g.stroke();
+    g.font='bold 20px Arial'; g.fillStyle=jal?'#b8222c':'#154a91'; g.textAlign='center';
+    g.fillText(jal?'JAPAN AIRLINES':'ANA',745,mid-19);
+    g.restore();
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8;
+  const m=new THREE.MeshStandardMaterial({map:t,roughness:0.34,metalness:0.08});
+  aircraftMaterials.set(key,m); return m;
+}
+function fuselageGeometry(){
+  const profile=new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-2.42,0.035,0.89),new THREE.Vector3(-2.13,0.12,0.81),
+    new THREE.Vector3(-1.72,0.25,0.72),new THREE.Vector3(-1.32,0.31,0.68),
+    new THREE.Vector3(0.95,0.31,0.68),new THREE.Vector3(1.52,0.29,0.68),
+    new THREE.Vector3(1.84,0.20,0.66),new THREE.Vector3(2.02,0.025,0.64)
+  ],false,'catmullrom',0.25);
+  const p=[],uv=[],idx=[],N=48,S=24;
+  for(let i=0;i<=N;i++){
+    const v=profile.getPoint(i/N),r=Math.max(0.012,v.y);
+    for(let j=0;j<=S;j++){
+      const a=j/S*Math.PI*2;
+      p.push(v.x,v.z+Math.cos(a)*r,Math.sin(a)*r*0.97);
+      uv.push((v.x+2.42)/4.44,j/S);
+      if(i<N&&j<S){ const k=i*(S+1)+j; idx.push(k,k+1,k+S+1,k+1,k+S+2,k+S+1); }
+    }
+  }
+  const geo=new THREE.BufferGeometry(); geo.setIndex(idx);
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); geo.computeVertexNormals(); return geo;
+}
+const fuselageGeo=fuselageGeometry();
+function airfoil(span,rootChord,tipChord,sweep,rise){
+  const p=[],idx=[],N=8,S=16;
+  for(const sign of [-1,1]){
+    const offset=p.length/3;
+    for(let i=0;i<=N;i++){
+      const t=i/N,chord=rootChord+(tipChord-rootChord)*t, center=-sweep*t*t;
+      for(let j=0;j<=S;j++){
+        const a=j/S*Math.PI*2;
+        p.push(center+Math.cos(a)*chord/2, rise*t*t+Math.sin(a)*chord*0.065,sign*span*t/2);
+        if(i<N&&j<S){const k=offset+i*(S+1)+j; idx.push(k,k+1,k+S+1,k+1,k+S+2,k+S+1);}
+      }
+    }
+  }
+  const geo=new THREE.BufferGeometry(); geo.setIndex(idx); geo.setAttribute('position',new THREE.Float32BufferAttribute(p,3)); geo.computeVertexNormals(); return geo;
+}
+const mainWingGeo=airfoil(3.95,0.88,0.25,0.77,0.19);
+const tailWingGeo=airfoil(1.55,0.46,0.19,0.31,0.06);
+const wingFinish=new THREE.MeshStandardMaterial({color:0xcbd2d8,roughness:0.43,metalness:0.28,side:THREE.DoubleSide});
+const engineMetal=new THREE.MeshStandardMaterial({color:0x87949e,roughness:0.27,metalness:0.72});
+const fanMetal=new THREE.MeshStandardMaterial({color:0x39434a,roughness:0.35,metalness:0.7,side:THREE.DoubleSide});
+function tailBadge(jal){
+  const c=document.createElement('canvas'); c.width=128;c.height=128;
+  const g=c.getContext('2d');g.fillStyle=jal?'#bd192b':'#154891';g.fillRect(0,0,128,128);
+  if(jal){
+    g.strokeStyle='#fff';g.lineWidth=4;g.beginPath();g.arc(64,55,31,0,Math.PI*2);g.stroke();
+    g.beginPath();g.moveTo(38,53);g.lineTo(60,64);g.lineTo(69,45);g.lineTo(89,38);g.moveTo(60,64);g.lineTo(80,67);g.lineTo(90,56);g.stroke();
+    g.fillStyle='#fff';g.font='bold 21px Arial';g.textAlign='center';g.fillText('JAL',64,108);
+  }else{
+    g.fillStyle='#28a8d8';g.beginPath();g.moveTo(0,20);g.lineTo(128,0);g.lineTo(128,24);g.lineTo(0,57);g.fill();
+    g.fillStyle='#fff';g.font='italic bold 31px Arial';g.textAlign='center';g.fillText('ANA',66,91);
+  }
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({map:t,roughness:0.4,side:THREE.DoubleSide});
+}
+const badges=[tailBadge(false),tailBadge(true)];
+function makePlane2(stripe,tail){
+  const jal=stripe===0xdc2626, g=new THREE.Group();
+  const tailMat=new THREE.MeshStandardMaterial({color:jal?0xbd192b:0x154891,roughness:0.4});
+  g.add(new THREE.Mesh(fuselageGeo,aircraftPaint(jal)));
+  const wing=new THREE.Mesh(mainWingGeo,wingFinish);wing.position.y=0.48;g.add(wing);
+  const stab=new THREE.Mesh(tailWingGeo,wingFinish);stab.position.set(-2.05,0.83,0);g.add(stab);
+  const sh=new THREE.Shape();sh.moveTo(0.3,0);sh.lineTo(-0.04,0.76);sh.quadraticCurveTo(-0.12,0.9,-0.25,0.9);sh.lineTo(-0.53,0.9);sh.lineTo(-0.55,0);sh.closePath();
+  const fg=new THREE.ExtrudeGeometry(sh,{depth:0.055,bevelEnabled:true,bevelThickness:0.012,bevelSize:0.012,bevelSegments:2});
+  fg.translate(0,0,-0.0275);
+  const fin=new THREE.Mesh(fg,tailMat);fin.position.set(-1.84,0.84,0);g.add(fin);
+  for(const side of [-1,1]){
+    const badge=new THREE.Mesh(new THREE.PlaneGeometry(0.34,0.36),badges[jal?1:0]);
+    badge.position.set(-2.09,1.45,side*0.043);if(side<0)badge.rotation.y=Math.PI;g.add(badge);
+    const nac=cyl(0.145,0.13,0.43,M.white,0,0,20);nac.rotation.z=-Math.PI/2;nac.position.set(0.12,0.29,side*0.85);g.add(nac);
+    g.add(box(0.27,0.15,0.055,wingFinish,0.06,0.42,side*0.85));
+    const rim=tor(0.127,0.018,engineMetal,0.34,0.29,side*0.85,0,Math.PI/2);g.add(rim);
+    const disk=cyl(0.112,0.112,0.015,fanMetal,0,0,20);disk.rotation.z=Math.PI/2;disk.position.set(0.337,0.29,side*0.85);g.add(disk);
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4,blade=box(0.012,0.082,0.018,engineMetal,0.35,0.29+Math.cos(a)*0.058,side*0.85+Math.sin(a)*0.058);
+      blade.rotation.x=a+0.36;g.add(blade);
+    }
+    g.add(sph(0.032,engineMetal,0.36,0.29,side*0.85));
+    const nav=sph(0.032,new THREE.MeshBasicMaterial({color:side>0?0x39be79:0xe53535}),-0.76,0.67,side*1.97);g.add(nav);
+  }
+  for(const [x,z] of [[1.32,0],[-0.35,0.26],[-0.35,-0.26]]){
+    const leg=cyl(0.018,0.022,0.26,engineMetal,0,0,8);leg.position.set(x,0.2,z);g.add(leg);
+    for(const dz of [-0.035,0.035]){
+      const wheel=cyl(0.064,0.064,0.035,M.dark,0,0,12);wheel.rotation.x=Math.PI/2;wheel.position.set(x,0.07,z+dz);g.add(wheel);
+    }
+  }
+  return g;
+}
 function jetBridge(gx, gz, ang){ const gr=new THREE.Group(); gr.position.set(gx,0.3,gz); gr.rotation.y=ang||0;
   gr.add(box(0.3,1.05,0.3, M.grey, 0,0.52,0)); const arm=box(0.36,0.44,1.7, M.white, 0,1.18,-0.8); gr.add(arm); gr.add(box(0.44,0.5,0.3, M.dark, 0,1.18,-1.6)); return gr; }
 function airportHND(x,z,scene,pickables){

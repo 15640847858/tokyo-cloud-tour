@@ -26,7 +26,24 @@ function label(text, scale=1, color='#12233a'){
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c), transparent:true, depthTest:false}));
   sp.scale.set(11*scale, 2.75*scale, 1); return sp;
 }
-function box(w,h,d,mat,x=0,y=null,z=0){ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat); m.position.set(x, y===null?h/2:y, z); m.castShadow=true; return m; }
+function box(w,h,d,mat,x=0,y=null,z=0){
+  const geo=new THREE.BoxGeometry(w,h,d), tex=mat && mat.map;
+  const kind=tex && tex.userData.architecture;
+  if(kind && tex.repeat.x===1 && tex.repeat.y===1){
+    const floors=Math.max(1,Math.min(24,Math.round(h/(kind==='glass'?0.48:0.55))));
+    const bx=Math.max(1,Math.min(40,Math.round(w/0.52)));
+    const bz=Math.max(1,Math.min(40,Math.round(d/0.52)));
+    const uv=geo.attributes.uv;
+    // BoxGeometry 的六个面各有四个独立顶点。顶面保留完整贴图。
+    for(const face of [0,1,4,5]){
+      const bays=face<2?bz:bx;
+      for(let j=0;j<4;j++){ const k=face*4+j; uv.setXY(k,uv.getX(k)*bays/4,uv.getY(k)*floors/4); }
+    }
+    uv.needsUpdate=true;
+    geo.userData.architecture={kind,w,h,d,floors,bx,bz};
+  }
+  const m=new THREE.Mesh(geo,mat); m.position.set(x,y===null?h/2:y,z); m.castShadow=true; m.receiveShadow=true; return m;
+}
 function cyl(rt,rb,h,mat,x=0,z=0,seg=12){ const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),mat); m.position.set(x,h/2,z); m.castShadow=true; return m; }
 function cone(r,h,mat,x=0,z=0,seg=16,y=null){ const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,seg),mat); m.position.set(x, y===null?h/2:y, z); m.castShadow=true; return m; }
 function beam(x1,y1,z1,x2,y2,z2,mat,r=0.08){ const a=new THREE.Vector3(x1,y1,z1), b=new THREE.Vector3(x2,y2,z2); const len=a.distanceTo(b); const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,6),mat); m.position.copy(a).lerp(b,0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), b.clone().sub(a).normalize()); return m; }
@@ -38,27 +55,55 @@ function cnv(w,h,fn){ const c=document.createElement('canvas'); c.width=w; c.hei
 function std(o){ return new THREE.MeshStandardMaterial(o); }
 const RND=(a,b)=>a+Math.random()*(b-a);
 const HASH=(n)=>{ const x=Math.sin(n*127.1+311.7)*43758.5453; return x-Math.floor(x); };
-function texMat(tex,opts){ return new THREE.MeshStandardMaterial(Object.assign({map:tex, roughness:0.85}, opts||{})); }
+function texMat(tex,opts){
+  const glass=tex && tex.userData.architecture==='glass';
+  return new THREE.MeshStandardMaterial(Object.assign({map:tex,roughness:glass?0.32:0.85,metalness:glass?0.22:0},opts||{}));
+}
 function glowMat(tex){ return new THREE.MeshStandardMaterial({map:tex, emissive:0xffffff, emissiveMap:tex, emissiveIntensity:0.55, roughness:0.6}); }
-function facadeTex(base, win){ base=base||'#cfd6de'; win=win||'#ffe9a8'; return cnv(256,512,(g,w,h)=>{
-  g.fillStyle=base; g.fillRect(0,0,w,h);
-  for(let i=0;i<1100;i++){ g.fillStyle=HASH(i*3.1)>0.5?'rgba(255,255,255,0.05)':'rgba(30,40,50,0.05)'; g.fillRect(HASH(i*1.7)*w, HASH(i*2.3)*h, 2, 2); }
-  for(let y=16;y<h-10;y+=32){ g.fillStyle='rgba(60,70,80,0.20)'; g.fillRect(0,y+23,w,2); g.fillStyle='rgba(255,255,255,0.16)'; g.fillRect(0,y+25,w,1);
-    for(let x=14;x<w-12;x+=28){ const s=(y*7+x)*1.31, lit=HASH(s)>0.58;
-      g.fillStyle='rgba(238,241,244,0.95)'; g.fillRect(x-2,y-2,20,24);
-      g.fillStyle='rgba(25,32,40,0.55)'; g.fillRect(x-1,y-1,18,22);
-      const wg=g.createLinearGradient(0,y,0,y+18); if(lit){ wg.addColorStop(0,win); wg.addColorStop(1,'#d9b96a'); } else { wg.addColorStop(0,'#6d8699'); wg.addColorStop(1,'#3c4f61'); }
-      g.fillStyle=wg; g.globalAlpha=0.8+HASH(s*3)*0.2; g.fillRect(x,y,16,18); g.globalAlpha=1;
-      g.fillStyle='rgba(255,255,255,0.28)'; g.fillRect(x,y,16,4);
-      g.fillStyle='rgba(240,243,245,0.9)'; g.fillRect(x-2,y+21,20,2); } }
-}); }
-function glassTex(base){ base=base||'#9fc6e0'; return cnv(256,512,(g,w,h)=>{
-  const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#dceef9'); gr.addColorStop(0.5,base); gr.addColorStop(1,'#5d87a8'); g.fillStyle=gr; g.fillRect(0,0,w,h);
-  for(let y=0;y<h;y+=42){ g.fillStyle='rgba(38,58,76,0.55)'; g.fillRect(0,y,w,9); g.fillStyle='rgba(255,255,255,0.20)'; g.fillRect(0,y+9,w,2); }
-  for(let y=21;y<h;y+=42) for(let x=0;x<w;x+=32){ const v=HASH((y*3+x)*1.7); if(v>0.72){ g.fillStyle='rgba(24,38,52,0.35)'; g.fillRect(x+2,y,28,19); } else if(v<0.16){ g.fillStyle='rgba(255,255,255,0.20)'; g.fillRect(x+2,y,28,19); } }
-  g.strokeStyle='rgba(240,248,252,0.5)'; g.lineWidth=2; for(let x=0;x<=w;x+=32){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); }
-  g.fillStyle='rgba(255,255,255,0.10)'; g.beginPath(); g.moveTo(w*0.08,h); g.lineTo(w*0.5,0); g.lineTo(w*0.68,0); g.lineTo(w*0.3,h); g.fill();
-}); }
+// 四乘四的建筑模数。盒体按实际长宽和层数重复 UV。
+const architectureCache=new Map();
+function architecturalTexture(base, glass, warm){
+  const key=JSON.stringify([base,glass,warm]);
+  if(architectureCache.has(key)) return architectureCache.get(key).clone();
+  const t=cnv(512,512,(g,w,h)=>{
+    const cell=128;
+    g.fillStyle=base; g.fillRect(0,0,w,h);
+    for(let row=0;row<4;row++) for(let col=0;col<4;col++){
+      const x=col*cell,y=row*cell,seed=row*19+col*7+1;
+      if(glass){
+        const gr=g.createLinearGradient(x,y,x+cell*0.45,y+cell);
+        gr.addColorStop(0,'#a9c5d5'); gr.addColorStop(0.48,base); gr.addColorStop(1,'#536f84');
+        g.fillStyle=gr; g.fillRect(x,y,cell,cell);
+        g.fillStyle='rgba(26,39,49,0.48)'; g.fillRect(x,y,cell,15);
+        g.fillStyle='rgba(216,230,237,0.65)'; g.fillRect(x,y+15,cell,2); g.fillRect(x,y,3,cell);
+        if(HASH(seed)>0.58){
+          g.fillStyle='rgba(39,53,65,0.19)'; g.fillRect(x+5,y+20,cell-10,cell-25);
+          g.fillStyle='rgba(219,228,233,0.20)';
+          for(let yy=y+24;yy<y+cell-5;yy+=9) g.fillRect(x+6,yy,cell-12,2);
+        }
+        g.fillStyle='rgba(255,255,255,0.12)'; g.beginPath();
+        g.moveTo(x+5,y+cell-4); g.lineTo(x+cell*0.6,y+18); g.lineTo(x+cell*0.82,y+18); g.lineTo(x+cell*0.25,y+cell-4); g.fill();
+      }else{
+        g.fillStyle='rgba(30,35,40,0.15)'; g.fillRect(x,y+cell-3,cell,3);
+        g.fillStyle='rgba(255,255,255,0.22)'; g.fillRect(x,y+2,cell,2);
+        g.fillStyle='#555c60'; g.fillRect(x+25,y+21,78,87);
+        g.fillStyle='#aab3b9'; g.fillRect(x+28,y+24,72,81);
+        const gr=g.createLinearGradient(x,y+27,x+20,y+102);
+        const lit=HASH(seed)>0.88;
+        gr.addColorStop(0,lit?(warm||'#d4b883'):'#879fac'); gr.addColorStop(1,lit?'#927858':'#43596a');
+        g.fillStyle=gr; g.fillRect(x+31,y+27,66,75);
+        g.fillStyle='rgba(225,232,235,0.75)'; g.fillRect(x+63,y+27,3,75);
+        g.fillStyle='rgba(255,255,255,0.16)'; g.fillRect(x+32,y+28,63,9);
+        g.fillStyle='#899197'; g.fillRect(x+23,y+105,82,4);
+        g.fillStyle='rgba(255,255,255,0.4)'; g.fillRect(x+23,y+105,82,2);
+      }
+    }
+  });
+  t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace;
+  t.userData.architecture=glass?'glass':'facade'; architectureCache.set(key,t); return t.clone();
+}
+function facadeTex(base,win){ return architecturalTexture(base||'#cfd6de',false,win); }
+function glassTex(base){ return architecturalTexture(base||'#9fc6e0',true); }
 function signTex(text,bg,fg,vert){ bg=bg||'#e11d48'; fg=fg||'#ffffff'; if(vert===false){ return cnv(256,96,(g,w,h)=>{ g.fillStyle=bg; g.fillRect(0,0,w,h); g.fillStyle=fg; g.font='bold 42px "PingFang SC","Microsoft YaHei",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,w/2,h/2+2); }); } return cnv(96,256,(g,w,h)=>{ g.fillStyle=bg; g.fillRect(0,0,w,h); g.fillStyle=fg; g.font='bold 42px "PingFang SC","Microsoft YaHei",sans-serif'; g.textAlign='center'; g.textBaseline='middle'; const ch=[...text]; ch.forEach((c,i)=>g.fillText(c, w/2, 38+i*((h-76)/Math.max(ch.length-1,1)))); }); }
 function screenTex(lines){ return cnv(256,160,(g,w,h)=>{ const gr=g.createLinearGradient(0,0,w,h); gr.addColorStop(0,'#2563eb'); gr.addColorStop(0.55,'#111827'); gr.addColorStop(1,'#db2777'); g.fillStyle=gr; g.fillRect(0,0,w,h); g.fillStyle='#ffffff'; g.textAlign='center'; lines.forEach((tx,i)=>{ g.font=(i===0?'bold 38px':'bold 25px')+' "PingFang SC","Microsoft YaHei",sans-serif'; g.fillText(tx, w/2, 56+i*42); }); }); }
 function brickTex(){ const t=cnv(512,256,(g,w,h)=>{
@@ -142,7 +187,59 @@ function hipRoof(w,h,d,mat,x,y,z){ // 真·歇山式坡屋顶：带屋脊的四�
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvA,2));
   geo.computeVertexNormals();
-  const m=new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow=true; return m; }
+  const m=new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow=true;
+  // 屋脊与檐口压条沿屋面轮廓布置。
+  const ridge=Math.abs(w-d);
+  if(ridge>0.08){
+    const a=w>=d?[-ridge/2,h,0]:[0,h,-ridge/2];
+    const b=w>=d?[ridge/2,h,0]:[0,h,ridge/2];
+    m.add(beam(...a,...b,mat,Math.min(0.075,h*0.09)));
+  }
+  const edge=Math.min(0.055,h*0.08);
+  m.add(box(w,edge,edge,mat,0,0, -hd),box(w,edge,edge,mat,0,0,hd));
+  m.add(box(edge,edge,d,mat,-hw,0,0),box(edge,edge,d,mat,hw,0,0));
+  return m; }
+// 将立面压条合并为每个景点一个实例网格。
+function refineArchitecture(root){
+  root.updateMatrixWorld(true);
+  const inverse=new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const transforms=[], colors=[];
+  const tmp=new THREE.Object3D(), local=new THREE.Matrix4(), combined=new THREE.Matrix4();
+  function add(matrix,x,y,z,w,h,d,color){
+    tmp.position.set(x,y,z); tmp.scale.set(w,h,d); tmp.updateMatrix();
+    local.multiplyMatrices(inverse,matrix); combined.multiplyMatrices(local,tmp.matrix);
+    transforms.push(combined.clone()); colors.push(color);
+  }
+  root.traverse(mesh=>{
+    const a=mesh.geometry && mesh.geometry.userData.architecture;
+    if(!a || a.h<0.75 || a.w<0.85 || a.d<0.65) return;
+    for(let p=mesh.parent;p&&p!==root;p=p.parent) if(p.isLOD) return;
+    const {w,h,d,floors,bx,bz,kind}=a, mat=mesh.matrixWorld;
+    const trim=kind==='glass'?0x82949e:0xa9a69e;
+    const cap=kind==='glass'?0x71818b:0x96938a;
+    const thick=Math.min(0.045,h/floors*0.09);
+    // 楼板边缘与窗格的水平边界对齐。
+    for(let i=0;i<=floors;i++){
+      const y=-h/2+h*i/floors;
+      const c=i===floors?cap:trim, ext=i===floors?0.065:0.025;
+      for(const side of [-1,1]){
+        add(mat,0,y,side*(d/2+0.012),w+ext,thick,ext,c);
+        add(mat,side*(w/2+0.012),y,0,ext,thick,d+ext,c);
+      }
+    }
+    // 玻璃幕墙按窗格设竖框，普通墙体只增加转角收边。
+    const nx=kind==='glass'?bx:1, nz=kind==='glass'?bz:1;
+    for(let i=0;i<=nx;i++) for(const side of [-1,1])
+      add(mat,-w/2+w*i/nx,0,side*(d/2+0.012),thick*0.65,h,0.026,trim);
+    for(let i=0;i<=nz;i++) for(const side of [-1,1])
+      add(mat,side*(w/2+0.012),0,-d/2+d*i/nz,0.026,h,thick*0.65,trim);
+  });
+  if(!transforms.length) return;
+  const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),
+    new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.68,metalness:0.12}),transforms.length);
+  transforms.forEach((m,i)=>{ batch.setMatrixAt(i,m); batch.setColorAt(i,new THREE.Color(colors[i])); });
+  batch.receiveShadow=true; root.add(batch);
+}
 const treeMat=std({color:0x3e7d3a, roughness:1});
 const darkGreen=std({color:0x2c5d31, roughness:1});
 const pinkTree=std({color:0xf2a7c3, roughness:1});
@@ -1277,4 +1374,4 @@ function buildCity(scene, d, sr, isNight){
   }
 }
 
-export { M, ANIM, RND, label, spots, box, cyl, cone, sph, beam, ring, tor, cnv, std, texMat, glowMat, facadeTex, glassTex, signTex, hipRoof, tree, pinkTree, treeMat, people, blink , buildCity, kawaraTex, paveTex };
+export { M, ANIM, RND, label, spots, box, cyl, cone, sph, beam, ring, tor, cnv, std, texMat, glowMat, facadeTex, glassTex, signTex, hipRoof, tree, pinkTree, treeMat, people, blink , buildCity, kawaraTex, paveTex, refineArchitecture };
