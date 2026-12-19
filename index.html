@@ -582,7 +582,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.01';
+const BUILD='20261219.02';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -599,6 +599,8 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xcfe5ef, 240, 640);
 const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 2, 2000);
 camera.position.set(0, 86, 132);
+// 仅对桌面精细指针设备调整辉光，保留触屏设备的原有照明。
+const desktopLighting=matchMedia('(min-width: 761px) and (hover: hover) and (pointer: fine)');
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth, innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer:coarse)').matches ? 1.25 : 1.5));
@@ -787,7 +789,7 @@ spots.forEach(s=>{
 
 // 东京塔：程序化镂空钢塔（builders_src.js 自建格构；早期的 cbaus FBX 模型渲染效果不佳，已于 2026-11-05 移除）
 const TOWER_MATS=[];
-function applyTowerNight(){ TOWER_MATS.forEach(m=>{ if(m.emissive){ m.emissive.setHex(night?0xa84800:0x000000); if('emissiveIntensity' in m) m.emissiveIntensity = night?1.15:1.0; } }); if(window.towerLight) towerLight.intensity = night?340:0; }
+function applyTowerNight(){ TOWER_MATS.forEach(m=>{ if(m.emissive){ m.emissive.setHex(night?0xa84800:0x000000); if('emissiveIntensity' in m) m.emissiveIntensity = night?(desktopLighting.matches?0.65:1.15):1.0; } }); if(window.towerLight) towerLight.intensity = night?(desktopLighting.matches?135:340):0; }
 if(!window.towerLight){ const pl=new THREE.PointLight(0xff7a26, 0, 62, 1.6); pl.position.set(0,9.5,0); SPOT_GROUPS['tower'].add(pl); window.towerLight=pl; }
 // 东京塔模型替换已于 2026-11-07 撤下（用户反馈镂空钢塔优于体素塔）：线上恢复
 // builders_src.js 的程序化格构塔（塔尖已补全为续接格构＋天线桅杆）。
@@ -1069,6 +1071,7 @@ let envTarget=ENVP.day, daypartState='day';
 function setDaypart(st){ daypartState=st; envTarget=ENVP[st]; scene.environment=ENV_TEX[st]; night=(st!=='day'); applyTowerNight(); if(window.NIGHT_FNS) NIGHT_FNS.forEach(f=>f(night));
   const nb=document.getElementById('nightBtn'); nb.textContent=T('envPrefix')+T('dp_'+st); nb.classList.toggle('active', night);
   const sm=document.getElementById('sbMode'); if(sm) sm.textContent=T('dp_'+st); paintSbWx(); }
+desktopLighting.addEventListener('change',()=>applyTowerNight());
 let dpMode='auto'; try{ const v=localStorage.getItem('tt_dp'); if(v&&['auto','day','dusk','night'].indexOf(v)>=0) dpMode=v; }catch(e){}
 let sunTimes=null;
 function tokyoMinutes(){ try{ const p=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()); const a=p.split(':'); return (+a[0]%24)*60+(+a[1]); }catch(e){ const d=new Date(); return d.getHours()*60+d.getMinutes(); } }
@@ -1081,6 +1084,7 @@ document.getElementById('nightBtn').onclick=()=>{ const order=['auto','day','dus
 applyDpMode();
 setInterval(()=>{ if(dpMode!=='auto') return; const tb=document.getElementById('tourbar'); if(tb&&tb.style.display==='block') return; if(autoDaypart()!==daypartState) applyDpMode(); else paintDpBtn(); }, 60000);
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden||dpMode!=='auto') return; const tb=document.getElementById('tourbar'); if(tb&&tb.style.display==='block') return; if(autoDaypart()!==daypartState) applyDpMode(); });
+let lastCityIntensity=-1;
 function tickEnv(dt){ const k=1-Math.exp(-dt*2.4); let moving=false;
   ['el','az','sunI','hemiI','bloom','city','gem','gmap','expo','fogN','fogF','ray','turb','stars','glow','moon'].forEach(f=>{ const d=envTarget[f]-envCur[f]; if(Math.abs(d)>0.002){ envCur[f]+=d*k; moving=true; } });
   ['sunCol','gnd','sea','hemiSky','hemiGnd','fog'].forEach(f=>{ if(envCur[f].getHex()!==envTarget[f].getHex()){ envCur[f].lerp(envTarget[f],k); moving=true; } });
@@ -1089,11 +1093,24 @@ function tickEnv(dt){ const k=1-Math.exp(-dt*2.4); let moving=false;
     hemi.intensity=envCur.hemiI; hemi.color.copy(envCur.hemiSky); hemi.groundColor.copy(envCur.hemiGnd);
     scene.fog.color.copy(envCur.fog); scene.fog.near=envCur.fogN; scene.fog.far=envCur.fogF;
     sky.material.uniforms.rayleigh.value=envCur.ray; sky.material.uniforms.turbidity.value=envCur.turb;
-    bloomPass.strength=envCur.bloom; renderer.toneMappingExposure=envCur.expo;
+    renderer.toneMappingExposure=envCur.expo;
     groundMat.color.copy(envCur.gnd); groundMat.emissiveIntensity = groundMode==='sat' ? envCur.gem : envCur.gmap; seaMat.color.copy(envCur.sea);
-    if(window.cityMats) cityMats.forEach(m=>{ m.emissiveIntensity=envCur.city; });
+
     starMat.opacity=envCur.stars*0.92; moonMat.opacity=envCur.stars;
-    glowMatW.opacity=0.15*envCur.glow; glowMatC.opacity=0.11*envCur.glow; } }
+  }
+  // 连续插值，切换时段或窗口尺寸时保持平滑。
+  const desktop=desktopLighting.matches;
+  const nightMix=desktop ? Math.min(1,envCur.glow) : 0;
+  bloomPass.strength=envCur.bloom*(1-0.64*nightMix);
+  bloomPass.threshold=0.82+0.28*nightMix;
+  glowMatW.opacity=0.15*envCur.glow*(1-0.55*nightMix);
+  glowMatC.opacity=0.11*envCur.glow*(1-0.55*nightMix);
+  const cityIntensity=envCur.city*(1-0.35*nightMix);
+  if(window.cityMats && cityIntensity!==lastCityIntensity){
+    cityMats.forEach(m=>{ m.emissiveIntensity=cityIntensity; });
+    lastCityIntensity=cityIntensity;
+  }
+}
 groundMat.emissiveIntensity = groundMode==='sat' ? envCur.gem : envCur.gmap;
 document.getElementById('rotateBtn').onclick=()=>setAutoRotate(!controls.autoRotate);
 
