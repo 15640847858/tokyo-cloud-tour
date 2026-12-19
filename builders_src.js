@@ -282,6 +282,70 @@ function sensoGroundTex(){ const t=cnv(768,912,(g)=>{ const SX=768/13, SZ=912/15
   g.fillStyle='#b8ab90'; g.fillRect(X(-4.6), Z(-7.75), X(4.6)-X(-4.6), Z(-1.2)-Z(-7.75));
   g.fillStyle='rgba(90,80,60,0.5)'; for(let z=-7;z<7.6;z+=1.05){ g.fillRect(X(-1.9), Z(z), X(1.9)-X(-1.9), 2); } });
   t.colorSpace=THREE.SRGBColorSpace; return t; }
+// 迪士尼度假区环线列车，沿闭合轨道运行。
+function resortRail(parent,rx,rz,cz){
+ const pts=[];
+ for(let i=0;i<64;i++){
+  const a=i/64*Math.PI*2;
+  // 超椭圆让轨道沿园区外围转弯。
+  const c=Math.cos(a),s=Math.sin(a);
+  pts.push(new THREE.Vector3(rx*Math.sign(c)*Math.pow(Math.abs(c),0.42),1.18,
+    cz+rz*Math.sign(s)*Math.pow(Math.abs(s),0.42)));
+ }
+ const curve=new THREE.CatmullRomCurve3(pts,true,'centripetal');
+ const steel=std({color:0x8897a3,metalness:0.65,roughness:0.38});
+ const tieMat=std({color:0x827568,roughness:0.95});
+ for(const side of [-1,1]){
+  const railPts=[];
+  for(let i=0;i<160;i++){
+   const t=i/160,p=curve.getPointAt(t),v=curve.getTangentAt(t);
+   p.x+=-v.z*side*0.12;p.z+=v.x*side*0.12;railPts.push(p);
+  }
+  parent.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(railPts,true),160,0.028,6,true),steel));
+ }
+ const ties=new THREE.InstancedMesh(new THREE.BoxGeometry(0.075,0.06,0.39),tieMat,160);
+ const o=new THREE.Object3D();
+ for(let i=0;i<160;i++){
+  const t=i/160,p=curve.getPointAt(t),v=curve.getTangentAt(t);
+  o.position.copy(p);o.position.y=1.13;o.rotation.y=-Math.atan2(v.z,v.x);o.updateMatrix();ties.setMatrixAt(i,o.matrix);
+ }
+ parent.add(ties);
+ parent.add(new THREE.Mesh(new THREE.TubeGeometry(curve,160,0.10,4,true),steel));
+ const piers=new THREE.InstancedMesh(new THREE.BoxGeometry(0.16,0.75,0.16),tieMat,40);
+ for(let i=0;i<40;i++){
+  const p=curve.getPointAt(i/40);o.position.set(p.x,0.71,p.z);o.rotation.y=0;o.updateMatrix();piers.setMatrixAt(i,o.matrix);
+ }
+ parent.add(piers);
+ const cars=[],white=std({color:0xf2eee1,roughness:0.52}),stripe=std({color:0x54a7c1,roughness:0.4});
+ const glass=std({color:0x355c78,roughness:0.22,metalness:0.25});
+ for(let i=0;i<4;i++){
+  const car=new THREE.Group();parent.add(car);cars.push(car);
+  car.add(box(0.96,0.46,0.42,white,0,0.37,0));
+  car.add(box(0.94,0.07,0.435,stripe,0,0.25,0));
+  car.add(box(0.91,0.08,0.4,steel,0,0.62,0));
+  const windows=new THREE.InstancedMesh(new THREE.CircleGeometry(1,12),glass,18);
+  const wobj=new THREE.Object3D();let wi=0;
+  for(const side of [-1,1]) for(const x of [-0.27,0,0.27])
+   for(const [dx,dy,r] of [[0,0,0.077],[-0.052,0.071,0.035],[0.052,0.071,0.035]]){
+    wobj.position.set(x+dx,0.44+dy,side*0.218);wobj.rotation.y=side<0?Math.PI:0;
+    wobj.scale.set(r,r,1);wobj.updateMatrix();windows.setMatrixAt(wi++,wobj.matrix);
+   }
+  car.add(windows);
+  for(const x of [-0.32,0.32]){
+   const wheel=cyl(0.075,0.075,0.3,M.dark,0,0,10);
+   wheel.rotation.x=Math.PI/2;wheel.position.set(x,0.12,0);car.add(wheel);
+  }
+ }
+ const length=curve.getLength();
+ const update=t=>{
+  cars.forEach((car,i)=>{
+   const q=((t*0.72-i*1.01)/length%1+1)%1,p=curve.getPointAt(q),v=curve.getTangentAt(q);
+   car.position.copy(p);car.rotation.y=-Math.atan2(v.z,v.x);
+  });
+ };
+ update(0);ANIM.push(update);
+}
+
 const spots=[
  {id:'skytree', name:'东京晴空塔', x:16, z:-14, h:22.5, desc:'高 634 米的电波塔，塔身从三角形底座向上逐渐变圆是它的标志，登上展望台可以俯瞰整个东京，天气好时能看到富士山。', make:g=>{
   const lod=new THREE.LOD();
@@ -1053,24 +1117,63 @@ g.add(box(0.42,0.52,0.42, texMat(castleStoneTex(),{roughness:0.95}), 0,0.62,1.8)
 const st1=cyl(0.05,0.07,0.55, M.gold, -0.08,1.8,6); st1.position.y=1.15; g.add(st1); const st2=sph(0.11, M.gold, -0.08,0,1.8); st2.position.y=1.52; g.add(st2);
 for(let k=0;k<10;k++){ const a=k/10*Math.PI*2; g.add(sph(0.15, k%2?std({color:0xd96a8a,roughness:0.8}):std({color:0xe23b3b,roughness:0.8}), Math.cos(a)*1.95, 0.5, 1.8+Math.sin(a)*1.95)); }
 // ===== World Bazaar =====
-const bazaarTones=['#e8dcc4','#d9c6a5','#c9d2d8','#e2cdb2'];
-for(let i=0;i<4;i++){ [-1,1].forEach(sd=>{ const bz=4.6+i*1.55, bh=1.9+HASH(i*2.3+sd)*0.7;
-  g.add(box(1.6,bh,1.35, texMat(facadeTex(bazaarTones[(i+(sd>0?1:0))%4])), sd*2.05,bh/2,bz));
-  g.add(hipRoof(1.75,0.55,1.5, M.roof, sd*2.05,bh,bz));
-  g.add(box(1.3,0.6,0.06, M.glass, sd*1.22,0.62,bz));
-}); }
-const canopy=box(2.7,0.07,6.6, M.glass, 0,2.95,7.0); g.add(canopy);
-[-1.25,1.25].forEach(cx=>{ [4.4,9.6].forEach(cz=>g.add(cyl(0.045,0.045,2.95, M.dark, cx,cz,6))); });
-const ent=new THREE.Group(); ent.position.set(0,0.32,9.9); g.add(ent);
-ent.add(box(5.6,1.7,0.9, texMat(facadeTex('#e8dcc4')), 0,0.85,0));
-ent.add(hipRoof(5.9,0.7,1.2, M.roof, 0,1.7,0));
-ent.add(box(4.4,0.66,0.14, glowMat(signTex('TOKYO DISNEYLAND','#7c2d12','#ffffff',false)), 0,1.15,0.5));
+// 维多利亚式商店沿带铁艺玻璃顶的拱廊排列。
+const brass=std({color:0xb99b61,metalness:0.5,roughness:0.48});
+const iron=std({color:0x587481,metalness:0.45,roughness:0.48});
+const shopGlass=std({color:0x6e98a5,metalness:0.24,roughness:0.25});
+const bazaarTones=[0xd8b99b,0xb8c9ce,0xd9c9ad,0xc5b6c4];
+const awnings=[std({color:0x9e4945,roughness:0.8}),std({color:0x547b79,roughness:0.8})];
+for(let i=0;i<4;i++) for(const side of [-1,1]){
+ const z=4.6+i*1.55,h=2.0+HASH(i*2.3+side)*0.6,shop=new THREE.Group();
+ shop.position.set(side*2.05,0.32,z);shop.rotation.y=side>0?-Math.PI/2:Math.PI/2;g.add(shop);
+ const wall=std({color:bazaarTones[(i+(side>0?1:0))%4],roughness:0.88});
+ shop.add(box(1.36,h,1.6,wall,0,h/2,0));
+ shop.add(box(1.44,0.12,1.68,cream,0,h-0.05,0));
+ shop.add(box(1.45,0.07,1.69,brass,0,h-0.16,0));
+ shop.add(box(1.08,1.07,0.06,shopGlass,0,0.74,0.82));
+ for(const x of [-0.56,0,0.56]) shop.add(box(0.045,1.15,0.09,cream,x,0.76,0.85));
+ shop.add(box(1.18,0.06,0.12,brass,0,0.19,0.85));
+ shop.add(box(1.15,0.06,0.1,cream,0,1.29,0.85));
+ for(const x of [-0.65,0.65]) shop.add(box(0.1,h,0.13,cream,x,h/2,0.79));
+ shop.add(hipRoof(1.48,0.36,1.75,blue2,0,h+0.01,0));
+ const aw=box(1.23,0.055,0.55,awnings[i%2],0,1.58,1.01);aw.rotation.x=0.19;shop.add(aw);
+ for(let k=0;k<4;k++){
+  const stripe=box(0.12,0.012,0.54,cream,-0.45+k*0.3,1.62,1.01);
+  stripe.rotation.x=0.19;shop.add(stripe);
+ }
+}
+const canopyGlass=std({color:0xa5cbd2,roughness:0.24,metalness:0.12,transparent:true,opacity:0.38,depthWrite:false,side:THREE.DoubleSide});
+for(const side of [-1,1]){
+ const roof=box(1.65,0.035,6.7,canopyGlass,side*0.72,3.43,6.95);
+ roof.rotation.z=-side*0.48;g.add(roof);
+ for(let i=0;i<7;i++){
+  const z=3.7+i*1.08;
+  g.add(beam(side*1.44,3.05,z,0,3.8,z,iron,0.035));
+  if(i===0||i===3||i===6) g.add(cyl(0.055,0.07,2.74,iron,side*1.44,z,8));
+ }
+ g.add(beam(side*1.44,3.05,3.65,side*1.44,3.05,10.25,iron,0.045));
+}
+g.add(beam(0,3.8,3.65,0,3.8,10.25,brass,0.055));
+const ent=new THREE.Group();ent.position.set(0,0.32,9.9);g.add(ent);
+ent.add(box(5.6,1.7,0.9,texMat(facadeTex('#e8dcc4')),0,0.85,0));
+ent.add(hipRoof(5.9,0.7,1.2,blue2,0,1.7,0));
+ent.add(box(4.4,0.66,0.14,glowMat(signTex('TOKYO DISNEYLAND','#7c2d12','#ffffff',false)),0,1.15,0.5));
+const eClock=cyl(0.32,0.32,0.09,brass,0,0,24);eClock.rotation.x=Math.PI/2;eClock.position.set(0,2.05,0.52);ent.add(eClock);
+const eFace=cyl(0.26,0.26,0.1,texMat(clockTex()),0,0,24);eFace.rotation.x=Math.PI/2;eFace.position.set(0,2.05,0.57);ent.add(eFace);
 // ===== Tomorrowland =====
 const sm=new THREE.Group(); sm.position.set(7.2,0.32,3.2); g.add(sm);
 sm.add(cyl(1.95,2.35,0.95, M.white, 0,0,20));
 const smCone=cone(1.85,2.9, M.white, 0,0,20); smCone.position.y=2.4; sm.add(smCone);
 const smRing=tor(1.5,0.06, M.grey, 0,0); smRing.rotation.x=Math.PI/2; smRing.position.y=1.15; sm.add(smRing);
 for(let k=0;k<5;k++){ const a=k/5*Math.PI*2+0.4; const sp=cone(0.09,0.85, M.white, Math.cos(a)*1.05, Math.sin(a)*1.05, 6); sp.position.y=3.6; sm.add(sp); }
+// 白色放射状支撑与分层环形檐口。
+for(let k=0;k<16;k++){
+ const a=k/16*Math.PI*2,c=Math.cos(a),sn=Math.sin(a);
+ sm.add(beam(c*1.85,1.05,sn*1.85,c*0.38,3.66,sn*0.38,M.white,0.045));
+}
+for(const [r,y] of [[1.93,1.15],[1.48,1.85],[0.95,2.75]]){
+ const band=tor(r,0.045,M.grey,0,y,0,Math.PI/2);sm.add(band);
+}
 sm.add(box(1.9,0.55,0.14, glowMat(signTex('SPACE MOUNTAIN','#0c4a6e','#ffffff',false)), -1.2,0.75,1.6));
 const st2b=new THREE.Group(); st2b.position.set(4.9,0.32,5.6); g.add(st2b);
 st2b.add(box(1.9,1.1,1.5, texMat(glassTex('#9fc0d8')), 0,0.55,0));
@@ -1078,6 +1181,14 @@ const dome2=sph(0.75, std({color:0xc7ccd4,roughness:0.3,metalness:0.6}), 0,0,0);
 // ===== Fantasyland =====
 const sw=new THREE.Group(); sw.position.set(6.4,0.32,-4.6); g.add(sw);
 sw.add(box(3.7,1.7,0.8, M.white, 0,0.85,0));
+const pastel=[0xe5c4b5,0xc3d7d9,0xd8c5da,0xe4d6a8].map(color=>std({color,roughness:0.85}));
+for(let k=0;k<9;k++){
+ const x=-1.65+k*0.41,h=0.7+0.18*(k%3);
+ sw.add(box(0.32,h,0.09,pastel[k%4],x,0.56+h/2,0.43));
+ sw.add(box(0.12,0.32,0.04,M.gold,x,0.7+h/2,0.49));
+ sw.add(box(0.38,0.07,0.13,cream,x,0.58+h,0.44));
+}
+
 [-1.55,-0.9,-0.3,0.3,0.9,1.55].forEach((x,i)=>{ const cn=cone(0.3,0.85, [blue2,M.gold,blueM][i%3], x,0,4); cn.position.y=2.1; sw.add(cn); });
 const swClock=cyl(0.26,0.26,0.08, texMat(clockTex()), 0,0,20); swClock.rotation.x=Math.PI/2; swClock.position.set(0,1.05,0.44); sw.add(swClock);
 sw.add(box(2.6,0.5,0.12, glowMat(signTex("it's a small world",'#1d4ed8','#ffffff',false)), 0,0.32,0.44));
@@ -1118,7 +1229,95 @@ const stk2=cyl(0.09,0.09,0.75, M.dark, 0,0.55,8); stk2.position.y=1.75; tw.add(s
 const wheel=box(0.16,0.85,0.85, std({color:0xb03a2e,roughness:0.7}), -0.52,0.45,-1.45); tw.add(wheel);
 ANIM.push(t=>{ tw.position.y=0.32+Math.sin(t*0.9)*0.03; });
 g.add(tree(-9.2,5.6,1.15, darkGreen)); g.add(tree(-4.3,0.9,1.0, darkGreen)); g.add(tree(9.9,-0.6,1.05)); g.add(tree(-2.9,-7.6,1.1)); g.add(tree(2.9,-7.8,1.0)); g.add(tree(10.1,6.3,1.1)); g.add(tree(-10.9,7.8,1.0, darkGreen));
+resortRail(g,12.7,10.5,0.5);
+const station=new THREE.Group();station.position.set(-8.5,1.08,9.75);g.add(station);
+station.add(box(3.0,0.18,0.8,cream,0,0.09,0));
+for(const x of [-1.25,1.25]) station.add(cyl(0.06,0.06,1.15,iron,x,0,8));
+station.add(hipRoof(3.3,0.42,1.0,blue2,0,1.15,0));
 people(g,10,-0.8,0.8,4.2,8.6,0.35); } },
+{id:'disneysea',name:'东京迪士尼海洋',x:0,z:0,h:8.3,desc:'东京迪士尼海洋以地中海港湾、火山、游船和主题港口构成园区。舞滨度假区内可搭乘环线列车往返两个乐园。',make:g=>{
+const stone=std({color:0xc8aa83,roughness:0.9}),cream=std({color:0xe8d6b5,roughness:0.85});
+const terracotta=std({color:0xa85d42,roughness:0.85}),roof=std({color:0x407c80,metalness:0.25,roughness:0.52});
+const glass=std({color:0x456579,roughness:0.25,metalness:0.25});
+g.add(box(23.5,0.3,20.4,stone,0,0.15,0));
+g.add(box(21.4,0.035,18.3,texMat(paveTex(),{roughness:1}),0,0.315,0));
+const harbor=cyl(1,1,0.07,std({color:0x578d9f,roughness:0.23,metalness:0.24}),0,3.7,64);
+harbor.scale.set(5.6,1,2.7);harbor.position.y=0.37;g.add(harbor);
+for(let i=0;i<18;i++){
+ const a=i/18*Math.PI*2;
+ const p=box(0.52,0.11,0.2,cream,Math.cos(a)*5.65,0.4,3.7+Math.sin(a)*2.75);
+ p.rotation.y=-a-Math.PI/2;g.add(p);
+}
+// 普罗米修斯火山的陡峭岩壁与不规则火口。
+const pos=[],col=[],idx=[],N=96,R=32;
+const c1=new THREE.Color(0x705244),c2=new THREE.Color(0x9b7051),c3=new THREE.Color(0x51433c),c=new THREE.Color();
+for(let j=0;j<=R;j++) for(let i=0;i<N;i++){
+ const a=i/N*Math.PI*2,t=j/R;
+ const ridge=Math.sin(11*a+0.8)*0.34+Math.sin(23*a+2)*0.17+Math.sin(37*a)*0.1;
+ const r=(0.62+4.45*t)*(1+ridge*0.22);
+ const x=Math.cos(a)*r*1.08-0.8,z=Math.sin(a)*r*0.8-3.0;
+ const y=0.35+6.2*Math.pow(1-t,1.18)+ridge*(0.28+0.55*Math.sin(t*Math.PI));
+ pos.push(x,y,z);
+ c.copy(c1).lerp(c2,Math.max(0,Math.min(1,0.4+ridge*0.8+0.14*Math.sin(t*55))));
+ c.lerp(c3,0.2+0.16*Math.sin(t*38+a*3));col.push(c.r,c.g,c.b);
+ if(j<R){const k=j*N+i,n=j*N+(i+1)%N;idx.push(k,n,k+N,n,n+N,k+N);}
+}
+const geo=new THREE.BufferGeometry();geo.setIndex(idx);
+geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.computeVertexNormals();
+const volcano=new THREE.Mesh(geo,std({vertexColors:true,roughness:1}));volcano.castShadow=true;volcano.receiveShadow=true;g.add(volcano);
+const crater=cyl(0.54,0.54,0.06,std({color:0x493a34,roughness:1}),-0.8,-3,32);crater.position.y=6.23;g.add(crater);
+// 地中海港湾酒店的暖色外墙、拱廊和铜绿屋顶。
+function arch(x,y,z,w,h,mat,parent){
+ const sh=new THREE.Shape(),r=w/2;
+ sh.moveTo(-r,0);sh.lineTo(r,0);sh.lineTo(r,h-r);sh.absarc(0,h-r,r,0,Math.PI,false);sh.lineTo(-r,0);
+ const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,10),mat);m.position.set(x,y,z);parent.add(m);
+}
+const hotel=new THREE.Group();hotel.position.set(6.7,0.34,-2.7);g.add(hotel);
+hotel.add(box(4.0,2.85,3.0,stone,0,1.425,0));
+for(const y of [0.12,1.0,1.9,2.8]) hotel.add(box(4.15,0.12,3.1,cream,0,y,0));
+hotel.add(hipRoof(4.5,0.8,3.5,terracotta,0,2.9,0));
+for(let f=0;f<3;f++) for(let k=0;k<5;k++){
+ const x=-1.55+k*0.77,y=0.25+f*0.9;
+ arch(x,y,1.51,0.47,0.61,cream,hotel);arch(x,y+0.06,1.525,0.35,0.49,glass,hotel);
+}
+const dome=cyl(0.48,0.55,0.75,cream,1.2,-0.5,16);dome.position.y=3.55;hotel.add(dome);
+const cap=sph(0.55,roof,1.2,3.93,-0.5);cap.scale.y=0.8;hotel.add(cap);
+hotel.add(cyl(0.035,0.05,0.4,M.gold,1.2,-0.5,8));
+for(const [x,z,h] of [[-6.9,-1.8,2.5],[-7.1,1.0,1.9],[-6.4,3.5,1.55]]){
+ const house=new THREE.Group();house.position.set(x,0.34,z);g.add(house);
+ house.add(box(2,h,1.9,stone,0,h/2,0));house.add(hipRoof(2.35,0.65,2.2,terracotta,0,h,0));
+ for(const wx of [-0.6,0,0.6]){
+  arch(wx,0.4,0.96,0.4,0.72,cream,house);arch(wx,0.46,0.975,0.28,0.55,glass,house);
+ }
+}
+// 酒店外侧的高塔与铜色檐饰。
+const tower=new THREE.Group();tower.position.set(-7.5,0.34,-5.6);g.add(tower);
+const ochre=std({color:0x94704b,roughness:0.9});
+tower.add(box(2.1,0.35,2.1,cream,0,0.175,0));
+tower.add(box(1.65,4.4,1.65,ochre,0,2.45,0));
+for(const y of [0.6,1.8,3.0,4.4]) tower.add(box(1.87,0.14,1.87,stone,0,y,0));
+for(const x of [-0.72,0.72]) tower.add(box(0.16,4.0,0.16,cream,x,2.4,0.81));
+for(const y of [1.0,2.2,3.35]) for(const x of [-0.38,0.38]){
+ arch(x,y,0.84,0.37,0.7,cream,tower);arch(x,y+0.05,0.855,0.25,0.55,glass,tower);
+}
+const tr=cone(1.38,1.1,roof,0,0,4);tr.rotation.y=Math.PI/4;tr.position.y=5.05;tower.add(tr);
+// 港湾游船。
+const boats=[];
+for(let i=0;i<2;i++){
+ const boat=new THREE.Group();g.add(boat);boats.push(boat);
+ const hull=sph(1,terracotta,0,0,0,0.65,0.17,0.24);boat.add(hull);
+ boat.add(box(0.64,0.15,0.33,cream,0,0.15,0));
+ boat.add(box(0.52,0.035,0.36,roof,0,0.25,0));
+}
+const move=t=>boats.forEach((boat,i)=>{
+ const a=t*0.14+i*Math.PI;
+ boat.position.set(Math.cos(a)*4.1,0.5,3.7+Math.sin(a)*1.65);
+ boat.rotation.y=-Math.atan2(1.65*Math.cos(a),-4.1*Math.sin(a));
+});move(0);ANIM.push(move);
+g.add(tree(8.9,5.5,0.85));g.add(tree(-8.9,5.8,0.9));g.add(tree(5.2,-6.8,0.9));
+resortRail(g,11.35,9.85,0);
+}},
 {id:'dome', name:'东京巨蛋', x:0, z:0, h:6.6, desc:'日本第一座全天候巨蛋球场（1988 年），读卖巨人队主场，白色屋顶靠气压撑起，人称“BIG EGG”。旁边的东京巨蛋城里有无心摩天轮 Big O 与穿楼而过的过山车。', make:g=>{
 g.add(box(19,0.3,14.5, texMat(paveTex(),{roughness:1}), 0,0.15,0));
 const dmat=std({color:0xf3f1ec, roughness:0.5, metalness:0.05});

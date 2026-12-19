@@ -78,7 +78,7 @@ for(let r2=0;r2<3;r2++) for(let c2=0;c2<4;c2++) cm.add(box(0.15,0.3+((r2+c2)%2)*
 const pnk=tree(-0.2,-1.0,1.15,pinkTree); cm.add(pnk);
 people(g,8,-2.8,2.6,-0.9,0.9,0.32);
 } },
-{id:'fuji', name:'富士山', x:0, z:0, h:8, desc:'日本最高峰（3,776 米）。从河口湖畔和新仓山眺望富士山，能看到山脊、雪线与湖面构成的景色。', make:g=>{
+{id:'fuji', name:'富士山', x:0, z:0, h:6.3, desc:'日本最高峰（3,776 米）。从河口湖畔和新仓山眺望富士山，能看到山脊、雪线与湖面构成的景色。', make:g=>{
 // 火山地形由山麓向峰顶收束，保留火口内壁与不规则雪线。
 const hash=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);};
 const smooth=t=>t*t*(3-2*t);
@@ -96,41 +96,51 @@ const terrainTex=cnv(512,512,(c,w,h)=>{
  }
 });
 terrainTex.colorSpace=THREE.SRGBColorSpace;
-g.add(box(26,0.28,17,texMat(terrainTex,{roughness:1}),0,0.14,0));
-const N=192,R=104,positions=[],colors=[],indices=[];
-const forest=new THREE.Color(0x536948),soil=new THREE.Color(0x827461),rock=new THREE.Color(0x746c63);
-const darkRock=new THREE.Color(0x514e4b),snow=new THREE.Color(0xe7edf0),ice=new THREE.Color(0xbfcfd9),col=new THREE.Color(),snowCol=new THREE.Color();
+g.add(box(26,0.28,21,texMat(terrainTex,{roughness:1}),0,0.14,-1.5));
+// 宽阔的非对称山麓、平缓火口缘与向外延伸的侵蚀沟。
+const N=224,R=112,innerRings=10,positions=[],colors=[],indices=[];
+const forest=new THREE.Color(0x526b4c),soil=new THREE.Color(0x827767),rock=new THREE.Color(0x77736e);
+const darkRock=new THREE.Color(0x514f4d),snow=new THREE.Color(0xe5ebee),ice=new THREE.Color(0xb9cad5),col=new THREE.Color(),snowCol=new THREE.Color();
+function rimSize(a){return [1.03+0.045*Math.sin(3*a+0.4),0.72+0.025*Math.sin(5*a)];}
+function surface(a,u){
+ const cs=Math.cos(a),sn=Math.sin(a),rim=rimSize(a);
+ const edgeX=11.8*(1+0.016*Math.sin(3*a+0.8)+0.012*Math.sin(7*a));
+ const edgeZ=7.35-0.95*sn;
+ const x=cs*(rim[0]+(edgeX-rim[0])*u),z=sn*(rim[1]+(edgeZ-rim[1])*u);
+ const fade=Math.sin(Math.PI*u);
+ // 沟谷沿坡面延伸，低频变化控制山脊宽度。
+ const v1=noise(cs*12+u*0.9+21,sn*12+u*0.7+21);
+ const v2=noise(cs*27-u*1.4+51,sn*27+u*1.3+51);
+ const ridge=(v1-0.5)*0.32+(v2-0.5)*0.13;
+ let y=5.55*Math.pow(1-u,1.58)+ridge*fade;
+ y+=(noise(x*1.8,z*1.8)-0.5)*0.055*fade;
+ const crater=Math.exp(-((x-3.8)*(x-3.8)/1.8+(z-2.2)*(z-2.2)/1.2));
+ y-=0.34*crater*fade;
+ return {x,z,y:Math.max(0,y),ridge};
+}
 for(let j=0;j<=R;j++){
- const t=j/R;
  for(let i=0;i<N;i++){
   const a=i/N*Math.PI*2,cs=Math.cos(a),sn=Math.sin(a);
-  const rim=0.62+0.055*Math.sin(a*5+0.7)+0.03*Math.sin(a*9);
-  const edge=9.2*(1+0.055*Math.sin(3*a+0.5)+0.035*Math.sin(7*a));
-  const r=t*edge,x=cs*r,z=sn*r;
-  let y;
-  if(r<rim){
-   const q=r/rim;y=6.98+0.46*smooth(q)+0.035*Math.sin(5*a)*q;
+  let x,z,y,ridge=0;
+  if(j<=innerRings){
+   const q=j/innerRings,rim=rimSize(a);
+   x=cs*rim[0]*q;z=sn*rim[1]*q;
+   y=5.22+0.33*smooth(q)+0.025*Math.sin(a*3+0.5)*q;
   }else{
-   const u=Math.min(1,(r-rim)/(edge-rim));
-   const ridge=(Math.sin(a*23+u*4)*0.52+Math.sin(a*41-u*3)*0.27+Math.sin(a*67+u*8)*0.13);
-   const radial=Math.sin(Math.PI*u);
-   y=7.44*Math.pow(1-u,1.48)+ridge*0.38*radial;
-   y+=(noise(x*1.7,z*1.7)-0.5)*0.19*radial;
-   // 宝永火口一侧的凹陷。
-   const crater=Math.exp(-((x-3.0)*(x-3.0)/0.95+(z-2.6)*(z-2.6)/1.45));
-   y-=0.82*crater;
+   const u=(j-innerRings)/(R-innerRings),p=surface(a,u);
+   x=p.x;z=p.z;y=p.y+0.025*Math.sin(a*3+0.5)*(1-u);ridge=p.ridge;
   }
   positions.push(x,0.30+Math.max(0,y),z-2.8);
   const grain=noise(x*3.2,z*3.2),patch=noise(x*0.7,z*0.7);
-  col.copy(forest).lerp(soil,Math.min(1,Math.max(0,(y-0.35)/1.3)));
-  col.lerp(rock,Math.min(1,Math.max(0,(y-1.0)/2.2)));
-  col.lerp(darkRock,Math.max(0,(patch-0.45)*0.6));
-  col.multiplyScalar(0.88+grain*0.2);
-  const snowline=4.65+0.42*Math.sin(a*3+0.7)+0.25*Math.sin(a*19)+0.18*Math.sin(a*37);
-  const cover=smooth(Math.min(1,Math.max(0,(y-snowline)/0.26)));
-  snowCol.copy(ice).lerp(snow,0.62+0.35*grain);
-  col.lerp(snowCol,cover);
-  if(r<rim*0.78) col.lerp(darkRock,0.45);
+  col.copy(forest).lerp(soil,Math.min(1,Math.max(0,(y-0.28)/1.0)));
+  col.lerp(rock,Math.min(1,Math.max(0,(y-0.85)/1.8)));
+  col.lerp(darkRock,Math.max(0,(patch-0.43)*0.42-ridge*0.25));
+  col.multiplyScalar(0.92+grain*0.13);
+  // 雪沿背风沟谷下伸，避免环形等高雪帽。
+  const snowline=3.62+0.28*Math.sin(a*3+0.7)+ridge*1.8+(patch-0.5)*0.22;
+  const cover=smooth(Math.min(1,Math.max(0,(y-snowline)/0.14)));
+  snowCol.copy(ice).lerp(snow,0.72+0.23*grain);col.lerp(snowCol,cover);
+  if(j<innerRings*0.75) col.lerp(darkRock,0.3);
   colors.push(col.r,col.g,col.b);
   if(j<R){const k=j*N+i,kn=j*N+(i+1)%N;indices.push(k,kn,k+N,kn,kn+N,k+N);}
  }
@@ -138,7 +148,7 @@ for(let j=0;j<=R;j++){
 const geo=new THREE.BufferGeometry();geo.setIndex(indices);
 geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
 geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
-const mountain=new THREE.Mesh(geo,std({vertexColors:true,roughness:0.96}));
+const mountain=new THREE.Mesh(geo,std({vertexColors:true,roughness:0.97}));
 mountain.castShadow=true;mountain.receiveShadow=true;g.add(mountain);
 // 河口湖的浅色岸线与水面。
 const shore=cyl(1,1,0.08,std({color:0x96917b,roughness:1}),3.4,6.6,48);
@@ -176,11 +186,13 @@ const treeGeo=new THREE.ConeGeometry(1,1,7),trees=new THREE.InstancedMesh(treeGe
  std({color:0xffffff,roughness:1}),180);
 const dummy=new THREE.Object3D(),forestColors=[0x455f3d,0x536c46,0x62774b,0x465d42];
 let count=0;
-for(let i=0;i<500&&count<180;i++){
- const x=(hash(i,41)-0.5)*25,z=(hash(i,42)-0.5)*15;
- if(Math.hypot(x,z+2.8)<8.7 || z>3.2 || Math.abs(x)>12) continue;
- const h=0.28+hash(i,43)*0.48;
- dummy.position.set(x,0.28+h/2,z);dummy.scale.set(h*0.28,h,h*0.28);dummy.updateMatrix();
+for(let i=0;i<600&&count<180;i++){
+ const a=hash(i,41)*Math.PI*2,u=0.82+hash(i,42)*0.18,p=surface(a,u);
+ const x=p.x,z=p.z-2.8;
+ // 留出湖岸、五重塔和前景铁路。
+ if(z>3.1 || Math.abs(x)>12.5 || z< -11.6) continue;
+ const h=0.24+hash(i,43)*0.4;
+ dummy.position.set(x,0.30+p.y+h/2,z);dummy.scale.set(h*0.28,h,h*0.28);dummy.updateMatrix();
  trees.setMatrixAt(count,dummy.matrix);trees.setColorAt(count,new THREE.Color(forestColors[i%4]));count++;
 }
 trees.count=count;g.add(trees);

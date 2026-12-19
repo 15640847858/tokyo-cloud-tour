@@ -608,7 +608,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.11';
+const BUILD='20261219.13';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -807,14 +807,14 @@ const LANGS=['zh','ja','en','ko','hi'];
 let LANG='zh'; try{ const _l=localStorage.getItem('tt_lang'); if(_l&&LANGS.indexOf(_l)>=0) LANG=_l; }catch(e){}
 const LOCALES={zh:'zh-CN',ja:'ja-JP',en:'en-GB',ko:'ko-KR',hi:'hi-IN'};
 function T(k){ const U=window.I18NUI; if(!U||!U.str) return k; const d=U.str[LANG]||U.str.zh; return (k in d)?d[k]:(U.str.zh[k]!==undefined?U.str.zh[k]:k); }
-function sName(s){ const U=window.I18NUI; if(!U||LANG==='zh'||!s) return s?s.name:''; return (U.names[LANG]&&U.names[LANG][s.id])||s.name; }
-function namesOf(s){ const U=window.I18NUI; const arr=[s.name, s.id]; if(U&&U.names) LANGS.forEach(l=>{ if(U.names[l]&&U.names[l][s.id]) arr.push(U.names[l][s.id]); }); return arr.join(' '); }
+function sName(s){ if(s && s.id==='disneysea') return ({zh:'东京迪士尼海洋',ja:'東京ディズニーシー',en:'Tokyo DisneySea',ko:'도쿄 디즈니씨',hi:'टोक्यो डिज़्नीसी'})[LANG]||s.name; const U=window.I18NUI; if(!U||LANG==='zh'||!s) return s?s.name:''; return (U.names[LANG]&&U.names[LANG][s.id])||s.name; }
+function namesOf(s){ const U=window.I18NUI; const arr=[s.name, s.id, sName(s)]; if(s.id==='disneysea') arr.push('Tokyo DisneySea','東京ディズニーシー','东京迪士尼海洋'); if(U&&U.names) LANGS.forEach(l=>{ if(U.names[l]&&U.names[l][s.id]) arr.push(U.names[l][s.id]); }); return arr.join(' '); }
 let CONTENT={};
 function locInf(id){ const b=INFO[id]; if(!b) return null; if(LANG==='zh') return b; const c=CONTENT[id]; if(!c) return b; return Object.assign({}, b, {facts:c.facts||b.facts, hist:c.hist||b.hist, now:c.now||b.now, details:(c.details&&c.details.length?c.details:b.details)}); }
 function locMeta(id){ if(LANG!=='zh'&&CONTENT[id]&&CONTENT[id].meta) return CONTENT[id].meta; return META[id]; }
 function locDesc(s){ if(LANG!=='zh'&&CONTENT[s.id]&&CONTENT[s.id].desc) return CONTENT[s.id].desc; return s.desc; }
 async function ensureContent(){ if(LANG==='zh'){ CONTENT={}; return; } if(CONTENT.__lang===LANG) return; try{ const SH={ja:2,en:2,ko:2,hi:3}; const files=Array.from({length:SH[LANG]||1},(_,i)=>'info_'+LANG+'_'+(i+1)+'.json'); const j={}; for(const f of files){ const r=await fetch(f); Object.assign(j, await r.json()); } j.__lang=LANG; CONTENT=j; }catch(e){ CONTENT={__lang:LANG}; } }
-const GEO={dome:[139.7516,35.7056],stadium:[139.7145,35.6777],skytree:[139.811,35.710], sensoji:[139.797,35.715], tower:[139.745,35.659], shibuya:[139.701,35.659], shinjuku:[139.700,35.690], akiba:[139.771,35.698], ueno:[139.774,35.714], palace:[139.753,35.686], tokyost:[139.767,35.681], meiji:[139.699,35.676], odaiba:[139.774,35.627], roppongi:[139.729,35.660], ikebukuro:[139.711,35.729], shinagawa:[139.739,35.628], ginza:[139.764,35.672], harajuku:[139.703,35.671], toyosu:[139.790,35.646], disney:[139.880,35.632], toudai:[139.762,35.7128], waseda:[139.7192,35.709], fuji:[138.7274,35.3608], kamakura:[139.5033,35.3071], yokohama:[139.638,35.4547], yanaka:[139.7707,35.7272], ghibli:[139.5703,35.6962], kasukabe:[139.7526,35.9753], kichijoji:[139.5795,35.703], teamlab:[139.7898,35.6493], kawagoe:[139.4839,35.9075], inagi:[139.5146,35.621]};
+const GEO={dome:[139.7516,35.7056],stadium:[139.7145,35.6777],skytree:[139.811,35.710], sensoji:[139.797,35.715], tower:[139.745,35.659], shibuya:[139.701,35.659], shinjuku:[139.700,35.690], akiba:[139.771,35.698], ueno:[139.774,35.714], palace:[139.753,35.686], tokyost:[139.767,35.681], meiji:[139.699,35.676], odaiba:[139.774,35.627], roppongi:[139.729,35.660], ikebukuro:[139.711,35.729], shinagawa:[139.739,35.628], ginza:[139.764,35.672], harajuku:[139.703,35.671], toyosu:[139.790,35.646], disney:[139.880,35.632],disneysea:[139.8851,35.6267], toudai:[139.762,35.7128], waseda:[139.7192,35.709], fuji:[138.7274,35.3608], kamakura:[139.5033,35.3071], yokohama:[139.638,35.4547], yanaka:[139.7707,35.7272], ghibli:[139.5703,35.6962], kasukabe:[139.7526,35.9753], kichijoji:[139.5795,35.703], teamlab:[139.7898,35.6493], kawagoe:[139.4839,35.9075], inagi:[139.5146,35.621]};
 const OFF={ginza:[1.8,2.8], tokyost:[2.4,-0.8], palace:[-3,-1.4], tower:[-1.4,2.6], sensoji:[1.2,1.6], ueno:[-1.6,0.6], akiba:[1,2], harajuku:[2,1.8], meiji:[-1.2,0], odaiba:[0,1.6], toyosu:[1.2,1.2], skytree:[1.6,0], toudai:[-6.5,0], waseda:[-6.5,0], fuji:[226,-82], kamakura:[21.4,-85.3], kasukabe:[36.6,61.5], kichijoji:[13,-4], teamlab:[-10.4,-2.1], kawagoe:[19,35]};
 spots.forEach(sp=>{ const a=proj(GEO[sp.id][0], GEO[sp.id][1]); const o=OFF[sp.id]||[0,0]; sp.x=a[0]+o[0]; sp.z=a[1]+o[1]; });
 const pickables=[];
@@ -915,7 +915,7 @@ routes.forEach((r,idx)=>{
   routeObjs.push({curve,mat,dot,offset:idx*0.17});
 });
 const spotsEl=document.getElementById('spots');
-const SPOT_GROUPS_LIST=[['gDowntown',['skytree','tower','tokyost','palace','ginza','roppongi','dome','stadium','shinagawa']],['gShitamachi',['sensoji','ueno','yanaka','akiba','toudai','waseda']],['gWest',['shibuya','shinjuku','ikebukuro','harajuku','meiji','kichijoji']],['gBay',['odaiba','toyosu','teamlab','disney','yokohama']],['gSuburb',['fuji','kamakura','ghibli','kasukabe','kawagoe','inagi']]];
+const SPOT_GROUPS_LIST=[['gDowntown',['skytree','tower','tokyost','palace','ginza','roppongi','dome','stadium','shinagawa']],['gShitamachi',['sensoji','ueno','yanaka','akiba','toudai','waseda']],['gWest',['shibuya','shinjuku','ikebukuro','harajuku','meiji','kichijoji']],['gBay',['odaiba','toyosu','teamlab','disney','disneysea','yokohama']],['gSuburb',['fuji','kamakura','ghibli','kasukabe','kawagoe','inagi']]];
 function mkSpotBtn(sp){ const b=document.createElement('button'); b.className='spot'; b.dataset.sid=sp.id; b.textContent=sName(sp); b.dataset.names=namesOf(sp); if(FAVS.has(sp.id)) b.classList.add('fav'); return b; }
 function buildSpotList(){ if(!spotsEl) return; const byId={}; spots.forEach(sp=>{ byId[sp.id]=sp; }); spotsEl.innerHTML='';
   const grp=(key,btns)=>{ if(!btns.length) return; const w=document.createElement('div'); w.className='spotGrpWrap'; const h=document.createElement('div'); h.className='spotGrp'; h.textContent=T(key); w.appendChild(h); btns.forEach(b=>w.appendChild(b)); spotsEl.appendChild(w); };
