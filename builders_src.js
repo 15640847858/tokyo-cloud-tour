@@ -939,24 +939,114 @@ g.add(tree(-6,-4.4,0.85)); g.add(tree(6.2,3.4,0.85)); people(g,6,-4,0.5,-0.2,0.8
 g.add(box(26.6,0.3,21.6, std({color:0x46603a,roughness:1}), 0,0.15,0.5));
 const gnd=new THREE.Mesh(new THREE.PlaneGeometry(26,21), texMat(disneyTex(),{roughness:1})); gnd.rotation.x=-Math.PI/2; gnd.position.set(0,0.32,0.5); g.add(gnd);
 // ===== Cinderella Castle =====
-const cas=new THREE.Group(); cas.position.set(0,0.32,-2.4); g.add(cas);
-cas.add(box(7.8,0.5,6.6, texMat(castleStoneTex(),{roughness:0.95}), 0,0.25,0));
-cas.add(box(6.9,1.5,0.5, stoneM, 0,1.25,-2.95));
-for(let k=0;k<8;k++) cas.add(box(0.42,0.34,0.3, stoneM, -3.0+k*0.86, 2.15, -2.95));
-cas.add(box(3.4,2.6,2.4, stoneM, 0,1.8,0));
-const keepRoof=cone(2.35,1.15, blue2, 0,0,4); keepRoof.rotation.y=Math.PI/4; keepRoof.position.y=3.68; cas.add(keepRoof);
-const mainTower=cyl(0.58,0.7,3.6, stoneM, 0,-0.25,14); mainTower.position.y=3.6; cas.add(mainTower);
-const spire=cone(0.8,2.7, blueM, 0,-0.25,14); spire.position.y=6.75; cas.add(spire);
-const trim=tor(0.6,0.05, M.gold, 0,5.42,-0.25); trim.rotation.x=Math.PI/2; cas.add(trim);
-const tipB=sph(0.1, M.gold, 0,0,0); tipB.position.set(0,8.2,-0.25); cas.add(tipB);
-cas.add(box(0.34,0.2,0.02, std({color:0xc8a24a,roughness:0.5,metalness:0.5}), 0.2,7.95,-0.25));
-[[-1.5,-1.05],[1.5,-1.05],[-1.5,1.05],[1.5,1.05]].forEach(([tx,tz])=>{ cas.add(cyl(0.3,0.37,2.3, stoneM, tx,tz,10)); const cn=cone(0.45,1.35, blueM, tx,tz,10); cn.position.y=3.32; cas.add(cn); const tb=sph(0.055, M.gold, 0,0,0); tb.position.set(tx,4.05,tz); cas.add(tb); });
-[[-1.0,1.5],[1.0,1.5]].forEach(([tx,tz])=>{ cas.add(cyl(0.35,0.42,3.0, stoneM, tx,tz,12)); const cn=cone(0.52,1.6, blueM, tx,tz,12); cn.position.y=4.3; cas.add(cn); });
-cas.add(box(1.05,1.5,0.18, M.dark, 0,1.25,1.28));
-const archTop=cyl(0.52,0.52,0.18, M.dark, 0,1.28,16); archTop.rotation.x=Math.PI/2; archTop.position.y=2.0; cas.add(archTop);
-const clockD=cyl(0.34,0.34,0.08, texMat(clockTex()), 0,-0.25,20); clockD.rotation.x=Math.PI/2; clockD.position.set(0,4.5,0.36); cas.add(clockD);
-[[-0.55,2.35],[0.55,2.35],[-1.5,3.1],[1.5,3.1]].forEach(([wx,wy])=>cas.add(box(0.17,0.36,0.05, winGlow, wx,wy,1.22)));
-[[-2.35,-0.7],[2.35,-0.7]].forEach(([wx,wz])=>{ cas.add(box(1.7,1.9,2.0, stoneM, wx,1.45,wz)); const rf=cone(1.45,0.8, blue2, wx,wz,4); rf.rotation.y=Math.PI/4; rf.position.y=2.8; cas.add(rf); });
+const cas=new THREE.Group();cas.position.set(0,0.32,-2.4);g.add(cas);
+const limestone=cnv(512,256,(c,w,h)=>{
+ c.fillStyle='#c8b9a3';c.fillRect(0,0,w,h);
+ for(let y=0,row=0;y<h;y+=24,row++) for(let x=-32;x<w;x+=64){
+  const xx=x+(row%2)*32,v=HASH(x*3.1+row*17.3);
+  c.fillStyle=['#e5d7c1','#dfd1bb','#e9dcc8','#d9ccb7'][Math.floor(v*4)];
+  c.fillRect(xx+1,y+1,62,22);
+  c.fillStyle='rgba(255,248,230,.26)';c.fillRect(xx+2,y+2,60,2);
+ }
+});
+limestone.colorSpace=THREE.SRGBColorSpace;limestone.wrapS=limestone.wrapT=THREE.RepeatWrapping;
+const masonry=texMat(limestone,{roughness:0.94});
+const stucco=std({color:0xe6d5bf,roughness:0.9});
+const molding=std({color:0xe9d8be,roughness:0.82});
+const shadowStone=std({color:0xb4a18b,roughness:0.95});
+const slateTex=cnv(256,256,(c,w,h)=>{
+ c.fillStyle='#294571';c.fillRect(0,0,w,h);
+ for(let y=0,row=0;y<h;y+=16,row++) for(let x=-8;x<w;x+=16){
+  const xx=x+(row%2)*8,v=HASH(x*5+row*9);
+  c.fillStyle=['#355788','#3d6092','#395987','#304d7c'][Math.floor(v*4)];
+  c.fillRect(xx+1,y+1,14,14);
+  c.fillStyle='rgba(175,202,233,.25)';c.fillRect(xx+1,y+1,14,2);
+ }
+});
+slateTex.colorSpace=THREE.SRGBColorSpace;slateTex.wrapS=slateTex.wrapT=THREE.RepeatWrapping;
+const slate=texMat(slateTex,{roughness:0.58,metalness:0.14});
+const pane=std({color:0x725b42,emissive:0xb17b43,emissiveIntensity:0.24,roughness:0.35});
+const doorWood=std({color:0x694332,roughness:0.75});
+function archPanel(parent,x,y,z,w,h,mat,angle=0){
+ const sh=new THREE.Shape(),r=w/2;
+ sh.moveTo(-r,0);sh.lineTo(r,0);sh.lineTo(r,h-r);
+ sh.absarc(0,h-r,r,0,Math.PI,false);sh.lineTo(-r,0);
+ const m=new THREE.Mesh(new THREE.ShapeGeometry(sh,12),mat);
+ m.position.set(x,y,z);m.rotation.y=angle;parent.add(m);
+}
+// 窗框以实例网格合批。
+const windowBatches={outer:[],inner:[],bars:[]};
+const windowUnit=new THREE.Shape();
+windowUnit.moveTo(-0.5,0);windowUnit.lineTo(0.5,0);windowUnit.lineTo(0.5,1.5);
+windowUnit.absarc(0,1.5,0.5,0,Math.PI,false);windowUnit.lineTo(-0.5,0);
+function windowFrame(parent,x,y,z,w,h,angle=0){
+ const base=new THREE.Matrix4().makeRotationY(angle);
+ base.setPosition(x,y,z);
+ const add=(batch,px,py,pz,sx,sy,sz)=>{
+  const o=new THREE.Object3D();o.position.set(px,py,pz);o.scale.set(sx,sy,sz);o.updateMatrix();
+  windowBatches[batch].push(new THREE.Matrix4().multiplyMatrices(base,o.matrix));
+ };
+ add('outer',0,0,0,w+0.11,(h+0.07)/2,1);
+ add('inner',0,0.035,0.012,w,h/2,1);
+ add('bars',0,h*0.42,0.025,0.022,h*0.78,0.025);
+ add('bars',0,h*0.46,0.028,w,0.025,0.035);
+ add('bars',0,0.015,0.025,w+0.16,0.065,0.11);
+}
+function flushWindows(){
+ for(const [key,geometry,material] of [
+  ['outer',new THREE.ShapeGeometry(windowUnit,12),molding],
+  ['inner',new THREE.ShapeGeometry(windowUnit,12),pane],
+  ['bars',new THREE.BoxGeometry(1,1,1),molding]
+ ]){
+  const matrices=windowBatches[key],batch=new THREE.InstancedMesh(geometry,material,matrices.length);
+  matrices.forEach((m,i)=>batch.setMatrixAt(i,m));batch.castShadow=true;cas.add(batch);
+ }
+}
+function turret(x,z,r,base,h,roofH){
+ const body=cyl(r*0.94,r,h,masonry,x,z,16);body.position.y=base+h/2;cas.add(body);
+ for(const y of [base+0.08,base+h*0.57,base+h-0.05]){
+  const band=cyl(r*1.06,r*1.06,0.09,molding,x,z,16);band.position.y=y;cas.add(band);
+ }
+ for(let k=0;k<8;k++){
+  const a=k*Math.PI/4,rr=r*0.965;
+  windowFrame(cas,x+Math.sin(a)*rr,base+h*0.62,z+Math.cos(a)*rr,r*0.36,h*0.23,a);
+ }
+ const points=[[r*1.32,0],[r*1.18,roofH*0.06],[r*0.86,roofH*0.25],
+  [r*0.52,roofH*0.53],[r*0.22,roofH*0.79],[r*0.035,roofH]];
+ const roof=new THREE.Mesh(new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(...p)),16),slate);
+ roof.position.set(x,base+h,z);roof.castShadow=true;cas.add(roof);
+ const cap=tor(r*1.27,0.045,molding,x,base+h+0.02,z,Math.PI/2);cas.add(cap);
+ const tip=base+h+roofH;
+ cas.add(beam(x,tip-0.04,z,x,tip+0.28,z,M.gold,0.025));
+ cas.add(sph(0.075,M.gold,x,tip+0.14,z));
+}
+cas.add(box(8.3,0.5,6.9,shadowStone,0,0.25,0));
+cas.add(box(7.9,0.18,6.5,molding,0,0.55,0));
+cas.add(box(6.9,1.5,0.5,masonry,0,1.4,-2.95));
+cas.add(box(3.4,2.7,2.4,masonry,0,1.95,0));
+for(const y of [0.8,2.15,3.27]) cas.add(box(3.55,0.11,2.55,molding,0,y,0));
+const keepRoof=cone(2.35,1.15,slate,0,0,4);keepRoof.rotation.y=Math.PI/4;keepRoof.position.y=3.83;cas.add(keepRoof);
+turret(0,-0.35,0.72,2.1,3.45,2.65);
+for(const [x,z] of [[-1.5,-1.05],[1.5,-1.05],[-1.5,1.05],[1.5,1.05]])
+ turret(x,z,0.35,0.64,2.25,1.35);
+for(const [x,z] of [[-1.0,1.5],[1.0,1.5]]) turret(x,z,0.4,0.64,2.7,1.55);
+for(const [x,z] of [[-2.5,-0.7],[2.5,-0.7]]){
+ cas.add(box(1.65,1.9,2.05,masonry,x,1.57,z));
+ cas.add(box(1.8,0.12,2.2,molding,x,2.55,z));
+ const rf=cone(1.48,0.95,slate,x,z,4);rf.rotation.y=Math.PI/4;rf.position.y=3.05;cas.add(rf);
+ windowFrame(cas,x,1.28,z+1.04,0.3,0.62);
+}
+archPanel(cas,0,0.64,1.29,1.42,2.05,molding);
+archPanel(cas,0,0.67,1.305,1.08,1.77,doorWood);
+cas.add(box(0.045,1.4,0.04,shadowStone,0,1.37,1.33));
+for(const x of [-0.14,0.14]) cas.add(sph(0.045,M.gold,x,1.38,1.36));
+for(let i=0;i<4;i++) cas.add(box(1.65+i*0.18,0.09,0.36,molding,0,0.57-i*0.08,1.65+i*0.3));
+for(const x of [-0.62,0.62]) windowFrame(cas,x,2.64,1.23,0.24,0.48);
+flushWindows();
+const clockR=cyl(0.41,0.41,0.09,M.gold,0,0,24);
+clockR.rotation.x=Math.PI/2;clockR.position.set(0,4.63,0.37);cas.add(clockR);
+const clockD=cyl(0.34,0.34,0.1,texMat(clockTex()),0,0,24);
+clockD.rotation.x=Math.PI/2;clockD.position.set(0,4.63,0.42);cas.add(clockD);
 // hub plaza + partners statue + flower ring
 const hub=cyl(2.45,2.45,0.09, texMat(paveTex(),{roughness:1}), 0,1.8,26); hub.position.y=0.36; g.add(hub);
 g.add(box(0.42,0.52,0.42, texMat(castleStoneTex(),{roughness:0.95}), 0,0.62,1.8));

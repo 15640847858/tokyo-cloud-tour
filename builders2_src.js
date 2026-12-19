@@ -78,32 +78,128 @@ for(let r2=0;r2<3;r2++) for(let c2=0;c2<4;c2++) cm.add(box(0.15,0.3+((r2+c2)%2)*
 const pnk=tree(-0.2,-1.0,1.15,pinkTree); cm.add(pnk);
 people(g,8,-2.8,2.6,-0.9,0.9,0.32);
 } },
-{id:'fuji', name:'富士山', x:0, z:0, h:8, desc:'日本最高峰（3,776 米），位于东京西南约 100 公里处，地图上为示意位置。山脚下是河口湖与新仓山五重塔——看富士山最经典的角度都在这一带。', make:g=>{ g.add(box(26,0.35,17, std({color:0x7d8f66,roughness:1}), 0,0.17,0));
-const prof=[[9.2,0],[8.6,0.9],[7.4,2.0],[6.0,3.2],[4.6,4.4],[3.3,5.5],[2.2,6.4],[1.25,7.1],[0.72,7.5],[0.6,7.62]];
-const fgeo=new THREE.LatheGeometry(prof.map(q=>new THREE.Vector2(q[0],q[1])), 56);
-{ const pa=fgeo.attributes.position; const cols=[]; const cL=new THREE.Color(0x7787a0), cH=new THREE.Color(0x4d6182), cS=new THREE.Color(0xf5f8fb), tc=new THREE.Color();
-for(let i=0;i<pa.count;i++){ const x=pa.getX(i), y=pa.getY(i), z=pa.getZ(i); const ang=Math.atan2(z,x); const line=5.05+Math.sin(ang*7)*0.2+Math.sin(ang*13+1.7)*0.13; if(y>line) tc.copy(cS); else tc.copy(cL).lerp(cH, Math.min(1,y/5)); cols.push(tc.r,tc.g,tc.b); }
-fgeo.setAttribute('color', new THREE.Float32BufferAttribute(cols,3)); }
-const fm=new THREE.Mesh(fgeo, std({vertexColors:true, roughness:0.95})); fm.castShadow=true; fm.position.set(0,0.3,-2.8); g.add(fm);
-const cr=cyl(0.5,0.62,0.22, M.dark, 0,-2.8, 16); cr.position.y=7.95; g.add(cr);
-g.add(box(0.55,0.3,0.4, M.white, 0.62,8.05,-2.8)); g.add(sph(0.14, M.white, 0.62,8.28,-2.8));
-const go=new THREE.Group(); go.position.set(0.4,3.3,3.1); go.rotation.x=-0.42; g.add(go);
-go.add(box(1.5,0.5,0.9, M.white, 0,0.25,0)); go.add(box(1.1,0.45,0.7, texMat(facadeTex('#c8b393')), -0.1,0.72,0)); go.add(box(0.9,0.3,0.1, glowMat(signTex('五合目','#374151','#ffffff',false)), 0,0.3,0.47));
-[[-9.5,-5.5,3.6,1.6],[-10.5,1.5,3,1.3],[10,-6,4,1.8],[11,2,3.2,1.4],[-6,-7.5,2.6,1.1]].forEach(q=>g.add(cone(q[2],q[3], std({color:0x55703f,roughness:1}), q[0],q[1],10,q[3]/2+0.3)));
-const lake=cyl(1,1,0.1, M.water, 3.4,6.6, 24); lake.scale.set(5.4,1,2.3); lake.position.y=0.36; g.add(lake);
-const pg=new THREE.Group(); pg.position.set(-7.6,0.3,5.4); g.add(pg);
-pg.add(cone(2.3,1.1, std({color:0x55703f,roughness:1}), 0,0,12,0.85));
-for(let i=0;i<5;i++){ const w=1.08-i*0.13, y=1.35+i*0.52; pg.add(box(w,0.4,w, std({color:0xa52a21,roughness:0.6}), 0,y,0)); pg.add(box(w+0.34,0.13,w+0.34, M.dark, 0,y+0.26,0)); }
-const sp2=cyl(0.03,0.05,0.8, M.gold, 0,0, 6); sp2.position.y=4.35; pg.add(sp2);
-pg.add(tree(1.6,0.8,0.95,pinkTree)); pg.add(tree(-1.7,0.5,0.85,pinkTree)); pg.add(tree(0.9,-1.2,0.8,pinkTree));
-[[-4.5,4.6],[-3.2,5.6],[-5.6,6.2],[-2.2,4.2]].forEach(q=>{ g.add(box(0.95,0.55,0.8, M.white, q[0],0.6,q[1])); g.add(hipRoof(1.15,0.4,1, M.roof, q[0],0.88,q[1])); });
-g.add(box(17,0.07,0.75, M.dark, -0.5,0.36,7.7));
-const ft=new THREE.Group(); ft.add(box(1.5,0.58,0.6, M.red, -0.8,0.3,0)); ft.add(box(1.5,0.58,0.6, std({color:0xf3e5cf,roughness:0.5}), 0.8,0.3,0)); ft.add(box(3.1,0.16,0.5, M.grey, 0,0.66,0)); ft.position.set(0,0.4,7.7); g.add(ft);
-ANIM.push(t=>{ ft.position.x=Math.sin(t*0.14)*6.2; });
-const cl1=new THREE.Group(); [[0,0,0],[0.85,0.15,0.2],[1.7,-0.05,0]].forEach(q=>cl1.add(sph(0.55, M.white, q[0],q[1],q[2]))); cl1.children.forEach(c=>c.scale.y=0.55); cl1.position.set(-4,9.6,-3); g.add(cl1);
-const cl2=cl1.clone(); cl2.position.set(5.5,10.4,-5); cl2.scale.setScalar(1.3); g.add(cl2);
-ANIM.push(t=>{ cl1.position.x=-4+Math.sin(t*0.05)*1.2; cl2.position.x=5.5+Math.sin(t*0.04+2)*1.4; });
-people(g,6,-5.5,-1.5,3.5,6.5,0.35); } },
+{id:'fuji', name:'富士山', x:0, z:0, h:8, desc:'日本最高峰（3,776 米）。从河口湖畔和新仓山眺望富士山，能看到山脊、雪线与湖面构成的景色。', make:g=>{
+// 火山地形由山麓向峰顶收束，保留火口内壁与不规则雪线。
+const hash=(x,z)=>{const n=Math.sin(x*127.1+z*311.7)*43758.5453;return n-Math.floor(n);};
+const smooth=t=>t*t*(3-2*t);
+const noise=(x,z)=>{
+ const ix=Math.floor(x),iz=Math.floor(z),u=smooth(x-ix),v=smooth(z-iz);
+ const a=hash(ix,iz)*(1-u)+hash(ix+1,iz)*u,b=hash(ix,iz+1)*(1-u)+hash(ix+1,iz+1)*u;
+ return a*(1-v)+b*v;
+};
+const terrainTex=cnv(512,512,(c,w,h)=>{
+ c.fillStyle='#70805a';c.fillRect(0,0,w,h);
+ for(let i=0;i<18000;i++){
+  const x=hash(i,3)*w,z=hash(i,8)*h,v=hash(i,15);
+  c.fillStyle=v>.5?'rgba(183,183,131,.23)':'rgba(48,70,43,.23)';
+  c.fillRect(x,z,1+v*2,1+v*2);
+ }
+});
+terrainTex.colorSpace=THREE.SRGBColorSpace;
+g.add(box(26,0.28,17,texMat(terrainTex,{roughness:1}),0,0.14,0));
+const N=192,R=104,positions=[],colors=[],indices=[];
+const forest=new THREE.Color(0x536948),soil=new THREE.Color(0x827461),rock=new THREE.Color(0x746c63);
+const darkRock=new THREE.Color(0x514e4b),snow=new THREE.Color(0xe7edf0),ice=new THREE.Color(0xbfcfd9),col=new THREE.Color(),snowCol=new THREE.Color();
+for(let j=0;j<=R;j++){
+ const t=j/R;
+ for(let i=0;i<N;i++){
+  const a=i/N*Math.PI*2,cs=Math.cos(a),sn=Math.sin(a);
+  const rim=0.62+0.055*Math.sin(a*5+0.7)+0.03*Math.sin(a*9);
+  const edge=9.2*(1+0.055*Math.sin(3*a+0.5)+0.035*Math.sin(7*a));
+  const r=t*edge,x=cs*r,z=sn*r;
+  let y;
+  if(r<rim){
+   const q=r/rim;y=6.98+0.46*smooth(q)+0.035*Math.sin(5*a)*q;
+  }else{
+   const u=Math.min(1,(r-rim)/(edge-rim));
+   const ridge=(Math.sin(a*23+u*4)*0.52+Math.sin(a*41-u*3)*0.27+Math.sin(a*67+u*8)*0.13);
+   const radial=Math.sin(Math.PI*u);
+   y=7.44*Math.pow(1-u,1.48)+ridge*0.38*radial;
+   y+=(noise(x*1.7,z*1.7)-0.5)*0.19*radial;
+   // 宝永火口一侧的凹陷。
+   const crater=Math.exp(-((x-3.0)*(x-3.0)/0.95+(z-2.6)*(z-2.6)/1.45));
+   y-=0.82*crater;
+  }
+  positions.push(x,0.30+Math.max(0,y),z-2.8);
+  const grain=noise(x*3.2,z*3.2),patch=noise(x*0.7,z*0.7);
+  col.copy(forest).lerp(soil,Math.min(1,Math.max(0,(y-0.35)/1.3)));
+  col.lerp(rock,Math.min(1,Math.max(0,(y-1.0)/2.2)));
+  col.lerp(darkRock,Math.max(0,(patch-0.45)*0.6));
+  col.multiplyScalar(0.88+grain*0.2);
+  const snowline=4.65+0.42*Math.sin(a*3+0.7)+0.25*Math.sin(a*19)+0.18*Math.sin(a*37);
+  const cover=smooth(Math.min(1,Math.max(0,(y-snowline)/0.26)));
+  snowCol.copy(ice).lerp(snow,0.62+0.35*grain);
+  col.lerp(snowCol,cover);
+  if(r<rim*0.78) col.lerp(darkRock,0.45);
+  colors.push(col.r,col.g,col.b);
+  if(j<R){const k=j*N+i,kn=j*N+(i+1)%N;indices.push(k,kn,k+N,kn,kn+N,k+N);}
+ }
+}
+const geo=new THREE.BufferGeometry();geo.setIndex(indices);
+geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+const mountain=new THREE.Mesh(geo,std({vertexColors:true,roughness:0.96}));
+mountain.castShadow=true;mountain.receiveShadow=true;g.add(mountain);
+// 河口湖的浅色岸线与水面。
+const shore=cyl(1,1,0.08,std({color:0x96917b,roughness:1}),3.4,6.6,48);
+shore.scale.set(5.6,1,2.35);shore.position.y=0.31;g.add(shore);
+const waterTex=cnv(512,256,(c,w,h)=>{
+ const gr=c.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#7295a7');gr.addColorStop(0.5,'#557f96');gr.addColorStop(1,'#3e6b82');
+ c.fillStyle=gr;c.fillRect(0,0,w,h);
+ for(let i=0;i<2400;i++){
+  c.fillStyle=i%3?'rgba(202,224,229,.17)':'rgba(31,67,83,.18)';
+  c.fillRect(hash(i,29)*w,hash(i,31)*h,2+hash(i,37)*14,1);
+ }
+});
+waterTex.colorSpace=THREE.SRGBColorSpace;
+const lake=cyl(1,1,0.06,texMat(waterTex,{roughness:0.22,metalness:0.24}),3.4,6.6,48);
+lake.scale.set(5.4,1,2.2);lake.position.y=0.38;g.add(lake);
+// 新仓山五重塔的红柱、白墙与翘檐。
+const pg=new THREE.Group();pg.position.set(-7.6,0.3,5.4);g.add(pg);
+pg.add(cone(2.3,1.1,std({color:0x55703f,roughness:1}),0,0,16,0.55));
+const vermilion=std({color:0x9b3828,roughness:0.7}),tile=std({color:0x405260,roughness:0.83});
+for(let i=0;i<5;i++){
+ const w=1.08-i*0.13,y=1.35+i*0.52;
+ pg.add(box(w,0.39,w,M.white,0,y,0));
+ for(const x of [-1,1]) for(const z of [-1,1])
+  pg.add(box(0.07,0.41,0.07,vermilion,x*w/2,y,z*w/2));
+ pg.add(box(w+0.16,0.08,w+0.16,vermilion,0,y+0.19,0));
+ pg.add(hipRoof(w+0.4,0.19,w+0.4,tile,0,y+0.22,0));
+}
+const sp=cyl(0.025,0.045,0.65,M.gold,0,0,8);sp.position.y=4.2;pg.add(sp);
+pg.add(tree(1.6,0.8,0.95,pinkTree));pg.add(tree(-1.7,0.5,0.85,pinkTree));pg.add(tree(0.9,-1.2,0.8,pinkTree));
+[[-4.5,4.6],[-3.2,5.6],[-5.6,6.2],[-2.2,4.2]].forEach(q=>{
+ g.add(box(0.95,0.55,0.8,M.white,q[0],0.6,q[1]));g.add(hipRoof(1.15,0.4,1,tile,q[0],0.88,q[1]));
+});
+// 山麓林带采用实例化，避免大量独立绘制。
+const treeGeo=new THREE.ConeGeometry(1,1,7),trees=new THREE.InstancedMesh(treeGeo,
+ std({color:0xffffff,roughness:1}),180);
+const dummy=new THREE.Object3D(),forestColors=[0x455f3d,0x536c46,0x62774b,0x465d42];
+let count=0;
+for(let i=0;i<500&&count<180;i++){
+ const x=(hash(i,41)-0.5)*25,z=(hash(i,42)-0.5)*15;
+ if(Math.hypot(x,z+2.8)<8.7 || z>3.2 || Math.abs(x)>12) continue;
+ const h=0.28+hash(i,43)*0.48;
+ dummy.position.set(x,0.28+h/2,z);dummy.scale.set(h*0.28,h,h*0.28);dummy.updateMatrix();
+ trees.setMatrixAt(count,dummy.matrix);trees.setColorAt(count,new THREE.Color(forestColors[i%4]));count++;
+}
+trees.count=count;g.add(trees);
+g.add(box(17,0.07,0.75,M.dark,-0.5,0.32,7.7));
+const ft=new THREE.Group();ft.add(box(1.5,0.58,0.6,M.red,-0.8,0.3,0));
+ft.add(box(1.5,0.58,0.6,M.white,0.8,0.3,0));ft.add(box(3.1,0.16,0.5,M.grey,0,0.66,0));
+ft.position.set(0,0.4,7.7);g.add(ft);ANIM.push(t=>{ft.position.x=Math.sin(t*0.14)*6.2;});
+// 透明薄云用柔边贴图，避开山顶。
+const cloudTex=cnv(256,64,(c,w,h)=>{
+ const gr=c.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);
+ gr.addColorStop(0,'rgba(246,249,252,.75)');gr.addColorStop(1,'rgba(246,249,252,0)');
+ c.fillStyle=gr;c.fillRect(0,0,w,h);
+});
+const cloudMat=new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:0.45,depthWrite:false});
+for(let i=0;i<3;i++){
+ const cloud=new THREE.Sprite(cloudMat);cloud.position.set(-7+i*6,8.7+i*0.22,-4-i*0.5);
+ cloud.scale.set(4.8+i,0.55,1);g.add(cloud);
+}
+} },
 
 {id:'kamakura', name:'镰仓高校前', x:0, z:0, h:5, desc:'《灌篮高手》片头那个面朝大海的铁路道口——县立镰仓高校门前、江之岛电铁镰仓高校前站旁。位于东京西南约 55 公里处，地图上为示意位置。', make:g=>{
   g.add(box(22,0.35,14, std({color:0x8a9a72,roughness:1}), 0,0.17,0));
