@@ -608,7 +608,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.15';
+const BUILD='20261219.16';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -821,10 +821,11 @@ spots.forEach(sp=>{ const a=proj(GEO[sp.id][0], GEO[sp.id][1]); const o=OFF[sp.i
 const pickables=[];
 const SPOT_GROUPS={};
 spots.forEach(s=>{
+  if(s.aliasOf) return;
   const g=new THREE.Group(); g.position.set(s.x,0,s.z); g.scale.setScalar((s.id==='disney'||s.id==='sensoji'||s.id==='fuji'||s.id==='kamakura'||s.id==='kasukabe'||s.id==='kawagoe')?0.68:0.59);
   const inner=new THREE.Group(); s.make(inner); enhanceLandmark(s.id, inner); refineArchitecture(inner); g.add(inner); g.userData.inner=inner;
   const lb=label(sName(s), 0.95); lb.position.y=s.h+2; g.add(lb); g.userData.labelSprite=lb;
-  g.userData.spot=s; g.traverse(o=>{o.userData.spot=s;}); scene.add(g); pickables.push(g); SPOT_GROUPS[s.id]=g;
+  g.userData.spot=s; g.traverse(o=>{o.userData.spot=o.userData.chamber?(spots.find(v=>v.id===o.userData.chamber)||s):s;}); scene.add(g); pickables.push(g); SPOT_GROUPS[s.id]=g;
 });
 
 // 景点防重叠：按每个景点模型的实际包围盒做分离松弛——位置仍以真实坐标为锚点，
@@ -853,8 +854,13 @@ spots.forEach(s=>{
   }
   items.forEach(A=>{ A.g.position.set(A.sp.x, 0, A.sp.z); });
 })();
+ // Both chambers share the Diet building and move with its map position.
+ spots.filter(s=>s.aliasOf).forEach(s=>{
+   const g=SPOT_GROUPS[s.aliasOf];
+   if(g){SPOT_GROUPS[s.id]=g;s.x=g.position.x;s.z=g.position.z;}
+ });
 
-// 东京塔：程序化镂空钢塔（builders_src.js 自建格构；早期的 cbaus FBX 模型渲染效果不佳，已于 2026-11-05 移除）
+ // 东京塔：程序化镂空钢塔（builders_src.js 自建格构；早期的 cbaus FBX 模型渲染效果不佳，已于 2026-11-05 移除）
 const TOWER_MATS=[];
 function applyTowerNight(){ TOWER_MATS.forEach(m=>{ if(m.emissive){ m.emissive.setHex(night?0xa84800:0x000000); if('emissiveIntensity' in m) m.emissiveIntensity = night?(desktopLighting.matches?0.65:1.15):1.0; } }); if(window.towerLight) towerLight.intensity = night?(desktopLighting.matches?135:340):0; }
 if(!window.towerLight){ const pl=new THREE.PointLight(0xff7a26, 0, 62, 1.6); pl.position.set(0,9.5,0); SPOT_GROUPS['tower'].add(pl); window.towerLight=pl; }
@@ -916,7 +922,7 @@ routes.forEach((r,idx)=>{
   routeObjs.push({curve,mat,dot,offset:idx*0.17});
 });
 const spotsEl=document.getElementById('spots');
-const SPOT_GROUPS_LIST=[['gDowntown',['skytree','tower','tokyost','palace','ginza','roppongi','dome','stadium','shinagawa']],['gShitamachi',['sensoji','ueno','yanaka','akiba','toudai','waseda','shibamata']],['gWest',['shibuya','shinjuku','ikebukuro','harajuku','meiji','kichijoji','nakano']],['gBay',['odaiba','toyosu','teamlab','disney','disneysea','yokohama','kasai']],['gSuburb',['fuji','kamakura','ghibli','kasukabe','kawagoe','inagi','gotokuji','jindaiji','edotokyo','racecourse']]];
+const SPOT_GROUPS_LIST=[['gDowntown',['skytree','tower','tokyost','palace','ginza','roppongi','dome','stadium','shinagawa','ndl','diet','shugiin','sangiin']],['gShitamachi',['sensoji','ueno','yanaka','akiba','toudai','waseda','shibamata']],['gWest',['shibuya','shinjuku','ikebukuro','harajuku','meiji','kichijoji','nakano']],['gBay',['odaiba','toyosu','teamlab','disney','disneysea','yokohama','kasai']],['gSuburb',['fuji','kamakura','ghibli','kasukabe','kawagoe','inagi','gotokuji','jindaiji','edotokyo','racecourse']]];
 function mkSpotBtn(sp){ const b=document.createElement('button'); b.className='spot'; b.dataset.sid=sp.id; b.textContent=sName(sp); b.dataset.names=namesOf(sp); if(FAVS.has(sp.id)) b.classList.add('fav'); return b; }
 function buildSpotList(){ if(!spotsEl) return; const byId={}; spots.forEach(sp=>{ byId[sp.id]=sp; }); spotsEl.innerHTML='';
   const grp=(key,btns)=>{ if(!btns.length) return; const w=document.createElement('div'); w.className='spotGrpWrap'; const h=document.createElement('div'); h.className='spotGrp'; h.textContent=T(key); w.appendChild(h); btns.forEach(b=>w.appendChild(b)); spotsEl.appendChild(w); };
@@ -986,10 +992,10 @@ async function loadWx(){ const el=document.getElementById('wxBody'); if(!el) ret
 let homeWx=null;
 function paintHomeLine(){ const el=document.getElementById('wxHomeLine'); if(!el) return; if(!homeWx){ el.textContent=''; return; } const w=wxOf(homeWx.code); const tkDay=new Date(Date.now()+9*3600*1000).getUTCDate(); el.textContent=T('wxLineFmt').replace('{t}',homeWx.t).replace('{c}',w[1]).replace('{col}', T(tkDay%2===0?'skyBlue':'skyPurple')); }
 loadWx();
-const BEST={gotokuji:'day',jindaiji:'day',shibamata:'day',edotokyo:'day',nakano:'all',kasai:'day',racecourse:'day',kichijoji:'day',teamlab:'all',kawagoe:'day',inagi:'night',ghibli:'day',kasukabe:'day',yanaka:'sunset',yokohama:'night',dome:'night',stadium:'day',skytree:'night',tower:'night',sensoji:'morning',shibuya:'night',shinjuku:'night',akiba:'night',ueno:'day',palace:'day',tokyost:'night',meiji:'morning',odaiba:'sunset',roppongi:'night',ikebukuro:'night',shinagawa:'all',ginza:'night',harajuku:'day',toyosu:'morning',disney:'night',hnd:'all',nrt:'all',toudai:'day',waseda:'day',fuji:'sunset',kamakura:'sunset'};
+const BEST={ndl:'day',diet:'day',shugiin:'day',sangiin:'day',gotokuji:'day',jindaiji:'day',shibamata:'day',edotokyo:'day',nakano:'all',kasai:'day',racecourse:'day',kichijoji:'day',teamlab:'all',kawagoe:'day',inagi:'night',ghibli:'day',kasukabe:'day',yanaka:'sunset',yokohama:'night',dome:'night',stadium:'day',skytree:'night',tower:'night',sensoji:'morning',shibuya:'night',shinjuku:'night',akiba:'night',ueno:'day',palace:'day',tokyost:'night',meiji:'morning',odaiba:'sunset',roppongi:'night',ikebukuro:'night',shinagawa:'all',ginza:'night',harajuku:'day',toyosu:'morning',disney:'night',hnd:'all',nrt:'all',toudai:'day',waseda:'day',fuji:'sunset',kamakura:'sunset'};
 const BEST_ICON={night:'🌙',sunset:'🌇',morning:'🌅',day:'☀️',all:'🕐'};
-const GMAPS={gotokuji:'Gotokuji Temple',jindaiji:'Jindaiji Temple',shibamata:'Shibamata Taishakuten',edotokyo:'Edo-Tokyo Open Air Architectural Museum',nakano:'Nakano Broadway',kasai:'Kasai Rinkai Aquarium',racecourse:'Tokyo Racecourse',kichijoji:'Kichijoji Station',teamlab:'teamLab Planets TOKYO',kawagoe:'Kawagoe Ichibangai',inagi:'Yomiuriland',ghibli:'Ghibli Museum Mitaka',kasukabe:'Kasukabe Station',yanaka:'Yanaka Ginza',yokohama:'Yokohama Minato Mirai',dome:'Tokyo Dome',stadium:'Japan National Stadium',skytree:'Tokyo Skytree', sensoji:'Senso-ji Temple Asakusa', tower:'Tokyo Tower', shibuya:'Shibuya Crossing', shinjuku:'Shinjuku Tokyo', akiba:'Akihabara Tokyo', ueno:'Ueno Park Tokyo', palace:'Tokyo Imperial Palace', tokyost:'Tokyo Station', meiji:'Meiji Jingu Shrine', odaiba:'Odaiba Tokyo', roppongi:'Roppongi Hills', ikebukuro:'Sunshine City Ikebukuro', shinagawa:'Shinagawa Station', ginza:'Ginza Tokyo', harajuku:'Takeshita Street Harajuku', toyosu:'Toyosu Market', disney:'Tokyo Disneyland', toudai:'University of Tokyo Hongo Campus', waseda:'Waseda University', fuji:'Mount Fuji Kawaguchiko', kamakura:'Kamakurakokomae Station', hnd:'Haneda Airport', nrt:'Narita International Airport'};
-const STQ={gotokuji:['宮の坂駅'],jindaiji:['調布駅','吉祥寺駅'],shibamata:['柴又駅'],edotokyo:['武蔵小金井駅'],nakano:['中野駅'],kasai:['葛西臨海公園駅'],racecourse:['府中競馬正門前駅'],kichijoji:['吉祥寺駅'], teamlab:['新豊洲駅','豊洲駅'], kawagoe:['川越駅','本川越駅'], inagi:['京王よみうりランド駅','稲城長沼駅'], ghibli:['三鷹駅','吉祥寺駅'], kasukabe:['春日部駅'], yanaka:['日暮里駅','千駄木駅'], yokohama:['みなとみらい駅','桜木町駅'], dome:['水道橋駅','後楽園駅'], stadium:['国立競技場駅','千駄ヶ谷駅'], skytree:['押上駅'], sensoji:['浅草駅'], tower:['赤羽橋駅','大門駅'], shibuya:['渋谷駅'], shinjuku:['新宿駅'], akiba:['秋葉原駅'], ueno:['上野駅'], palace:['東京駅','二重橋前駅'], tokyost:['東京駅'], meiji:['原宿駅','明治神宮前駅'], odaiba:['台場駅'], roppongi:['六本木駅'], ikebukuro:['池袋駅'], shinagawa:['品川駅'], ginza:['銀座駅'], harajuku:['原宿駅'], toyosu:['豊洲駅'], disney:['舞浜駅'], toudai:['本郷三丁目駅','東大前駅'], waseda:['早稲田駅'], fuji:['河口湖駅'], kamakura:['鎌倉高校前駅']};
+const GMAPS={ndl:'National Diet Library Tokyo Main Library',diet:'National Diet Building Tokyo',shugiin:'House of Representatives Japan',sangiin:'House of Councillors Japan',gotokuji:'Gotokuji Temple',jindaiji:'Jindaiji Temple',shibamata:'Shibamata Taishakuten',edotokyo:'Edo-Tokyo Open Air Architectural Museum',nakano:'Nakano Broadway',kasai:'Kasai Rinkai Aquarium',racecourse:'Tokyo Racecourse',kichijoji:'Kichijoji Station',teamlab:'teamLab Planets TOKYO',kawagoe:'Kawagoe Ichibangai',inagi:'Yomiuriland',ghibli:'Ghibli Museum Mitaka',kasukabe:'Kasukabe Station',yanaka:'Yanaka Ginza',yokohama:'Yokohama Minato Mirai',dome:'Tokyo Dome',stadium:'Japan National Stadium',skytree:'Tokyo Skytree', sensoji:'Senso-ji Temple Asakusa', tower:'Tokyo Tower', shibuya:'Shibuya Crossing', shinjuku:'Shinjuku Tokyo', akiba:'Akihabara Tokyo', ueno:'Ueno Park Tokyo', palace:'Tokyo Imperial Palace', tokyost:'Tokyo Station', meiji:'Meiji Jingu Shrine', odaiba:'Odaiba Tokyo', roppongi:'Roppongi Hills', ikebukuro:'Sunshine City Ikebukuro', shinagawa:'Shinagawa Station', ginza:'Ginza Tokyo', harajuku:'Takeshita Street Harajuku', toyosu:'Toyosu Market', disney:'Tokyo Disneyland', toudai:'University of Tokyo Hongo Campus', waseda:'Waseda University', fuji:'Mount Fuji Kawaguchiko', kamakura:'Kamakurakokomae Station', hnd:'Haneda Airport', nrt:'Narita International Airport'};
+const STQ={ndl:['永田町駅','国会議事堂前駅'],diet:['国会議事堂前駅','永田町駅'],shugiin:['国会議事堂前駅','永田町駅'],sangiin:['国会議事堂前駅','永田町駅'],gotokuji:['宮の坂駅'],jindaiji:['調布駅','吉祥寺駅'],shibamata:['柴又駅'],edotokyo:['武蔵小金井駅'],nakano:['中野駅'],kasai:['葛西臨海公園駅'],racecourse:['府中競馬正門前駅'],kichijoji:['吉祥寺駅'], teamlab:['新豊洲駅','豊洲駅'], kawagoe:['川越駅','本川越駅'], inagi:['京王よみうりランド駅','稲城長沼駅'], ghibli:['三鷹駅','吉祥寺駅'], kasukabe:['春日部駅'], yanaka:['日暮里駅','千駄木駅'], yokohama:['みなとみらい駅','桜木町駅'], dome:['水道橋駅','後楽園駅'], stadium:['国立競技場駅','千駄ヶ谷駅'], skytree:['押上駅'], sensoji:['浅草駅'], tower:['赤羽橋駅','大門駅'], shibuya:['渋谷駅'], shinjuku:['新宿駅'], akiba:['秋葉原駅'], ueno:['上野駅'], palace:['東京駅','二重橋前駅'], tokyost:['東京駅'], meiji:['原宿駅','明治神宮前駅'], odaiba:['台場駅'], roppongi:['六本木駅'], ikebukuro:['池袋駅'], shinagawa:['品川駅'], ginza:['銀座駅'], harajuku:['原宿駅'], toyosu:['豊洲駅'], disney:['舞浜駅'], toudai:['本郷三丁目駅','東大前駅'], waseda:['早稲田駅'], fuji:['河口湖駅'], kamakura:['鎌倉高校前駅']};
 function metaHtml(s){ const m=locMeta(s.id); if(!m) return '';
   const wrap=(label,q)=>'<a class="stlink" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)+'">'+label+'</a>';
   let linked;

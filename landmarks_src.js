@@ -57,9 +57,87 @@ function lanternStone(g,x,z){
 export const extraGeo={
   gotokuji:[139.647,35.648],jindaiji:[139.550,35.665],
   shibamata:[139.879,35.758],edotokyo:[139.517,35.713],
-  nakano:[139.665,35.708],kasai:[139.861,35.642],racecourse:[139.485,35.664]
+  nakano:[139.665,35.708],kasai:[139.861,35.642],racecourse:[139.485,35.664],
+  ndl:[139.74434,35.67863],diet:[139.7452,35.6759],
+  shugiin:[139.7452,35.6759],sangiin:[139.7452,35.6759]
 };
 export const spots3=[
+
+{id:'ndl',name:'国立国会图书馆',h:4.7,names:{ja:'国立国会図書館',en:'National Diet Library',ko:'국립국회도서관',hi:'राष्ट्रीय डाइट पुस्तकालय'},desc:'永田町的国立国会图书馆，以连续水平阳台和方形书库为特色。',make:g=>{
+  base(g,12,9,paving);
+  const concrete=std({color:0xbcbcb4,roughness:0.9});
+  const recess=std({color:0x657078,roughness:0.55,metalness:0.12});
+  const x=-1.1,z=-0.6,w=6.2,d=5.2;
+  g.add(box(w+0.6,0.35,d+0.6,stone,x,0.46,z));
+  g.add(box(w-0.48,3.55,d-0.48,recess,x,2.35,z));
+  for(let f=0;f<=6;f++){
+    const y=0.68+f*0.57;
+    g.add(box(w+0.18,0.16,d+0.18,concrete,x,y,z));
+    if(f<6){
+      for(const side of [-1,1]){
+        g.add(box(w,0.16,0.12,concrete,x,y+0.22,z+side*d/2));
+        g.add(box(0.12,0.16,d,concrete,x+side*w/2,y+0.22,z));
+        for(let k=0;k<9;k++)
+          g.add(box(0.055,0.4,0.07,steel,x-w/2+0.35+k*(w-0.7)/8,y+0.29,z+side*(d/2-0.2)));
+      }
+    }
+  }
+  g.add(box(3.2,0.38,2.7,concrete,x,4.28,z));
+  g.add(box(2.3,0.18,1.9,recess,x,4.53,z));
+  // Annex wraps the main building along its north and east sides.
+  g.add(box(2.1,2.65,6.6,concrete,3.15,1.6,-0.8));
+  g.add(box(5.5,2.65,1.6,concrete,-0.5,1.6,-3.9));
+  for(let f=0;f<4;f++){
+    const y=0.7+f*0.64;
+    g.add(box(2.25,0.12,6.75,plaster,3.15,y,-0.8));
+    g.add(box(1.85,0.22,0.06,glazing,3.15,y+0.27,2.53));
+  }
+  g.add(box(3.0,0.16,1.1,concrete,x,1.37,2.35));
+  posts(g,[x-1.25,x+1.25],0.3,2.8,1.0,concrete,0.09);
+  sign(g,'国立国会図書館',x,1.17,2.13,2.5);
+  for(let i=0;i<3;i++)g.add(box(3.2,0.09,0.4,stone,x,0.34+i*0.08,3.2-i*0.35));
+}},
+{id:'diet',name:'国会议事堂',h:7.3,names:{ja:'国会議事堂',en:'National Diet Building',ko:'국회의사당',hi:'राष्ट्रीय आहार भवन'},desc:'中央塔楼连接众议院与参议院，形成左右对称的国会议事堂。',make:g=>{
+  const assembly=new THREE.Group();assembly.rotation.y=Math.PI/2;g.add(assembly);
+  const dietWindow=std({color:0x53616a,roughness:0.45,metalness:0.15});
+  const limestone=std({color:0xc5b9a1,roughness:0.9});
+  const trim=std({color:0xd9ceb7,roughness:0.85});
+  const copper=std({color:0x648578,roughness:0.7,metalness:0.2});
+  assembly.add(box(14.5,0.28,7.2,paving,0,0.14,0));
+  assembly.add(box(12.9,0.38,5.1,stone,0,0.47,-0.3));
+  for(const [side,id] of [[-1,'shugiin'],[1,'sangiin']]){
+    const wing=new THREE.Group();assembly.add(wing);
+    const x=side*4.2;
+    wing.add(box(4.8,2.45,4.3,limestone,x,1.85,-0.35));
+    wing.add(box(4.95,0.18,4.45,trim,x,3.14,-0.35));
+    wing.add(box(3.7,0.28,2.8,copper,x,3.34,-0.35));
+    for(const z of [-2.53,1.83])for(let j=0;j<7;j++){
+      const xx=x-2.0+j*0.66;
+      wing.add(box(0.34,1.48,0.055,dietWindow,xx,1.95,z));
+      wing.add(box(0.48,0.1,0.12,trim,xx,1.19,z));
+    }
+    for(let j=0;j<7;j++)wing.add(box(0.12,2.0,0.14,trim,x-2.25+j*0.75,1.85,1.88));
+    wing.add(box(4.2,0.14,0.85,trim,x,1.3,2.08));
+    wing.traverse(o=>{o.userData.chamber=id;});
+  }
+  assembly.add(box(4.0,2.85,4.7,limestone,0,1.99,-0.3));
+  assembly.add(box(3.1,1.5,3.2,limestone,0,3.95,-0.3));
+  assembly.add(box(3.3,0.18,3.4,trim,0,4.7,-0.3));
+  const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.85,1.75,4),limestone);
+  cap.rotation.y=Math.PI/4;cap.position.set(0,5.65,-0.3);assembly.add(cap);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(0.62,1.12,0.65,4),copper);
+  top.rotation.y=Math.PI/4;top.position.set(0,6.85,-0.3);assembly.add(top);
+  for(let j=-2;j<=2;j++){
+    assembly.add(box(0.2,1.3,0.08,steel,j*0.53,4.0,1.33));
+    assembly.add(box(0.2,0.68,0.08,steel,j*0.53,2.65,2.08));
+  }
+  posts(assembly,[-1.55,-0.8,0.8,1.55],0.65,2.35,1.85,trim,0.14);
+  assembly.add(box(3.7,0.23,1.05,trim,0,2.6,2.3));
+  for(let i=0;i<4;i++)assembly.add(box(4.0+i*0.25,0.12,0.45,stone,0,0.68-i*0.12,2.8+i*0.38));
+  sign(assembly,'国会議事堂',0,1.35,2.72,1.7);
+}},
+{id:'shugiin',aliasOf:'diet',name:'众议院',h:3.5,names:{ja:'衆議院',en:'House of Representatives',ko:'중의원',hi:'प्रतिनिधि सभा'},desc:'国会议事堂正面左翼的众议院。'},
+{id:'sangiin',aliasOf:'diet',name:'参议院',h:3.5,names:{ja:'参議院',en:'House of Councillors',ko:'참의원',hi:'परिषद सभा'},desc:'国会议事堂正面右翼的参议院。'},
 {id:'gotokuji',name:'豪德寺',h:4.4,names:{ja:'豪徳寺',en:'Gotokuji Temple',ko:'고토쿠지',hi:'गोतोकुजी मंदिर'},desc:'绿树环绕的寺院，以成排的招财猫和三重塔闻名。',make:g=>{
   base(g);g.add(box(2.0,0.06,9,paving,0,0.31,0));
   temple(g,-1.2,-2.4,5.7,3.1);gate(g,0,3.7,2.8);
@@ -191,22 +269,50 @@ for(const spot of spots3){
       if(!geo.attributes.normal)geo.computeVertexNormals();
       if(!geo.attributes.uv)geo.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(geo.attributes.position.count*2),2));
       geo.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld));
-      if(!byMat.has(o.material))byMat.set(o.material,[]);
-      byMat.get(o.material).push(geo);
+      const chamber=o.userData.chamber||'';
+      const key=o.material.uuid+':'+chamber;
+      if(!byMat.has(key))byMat.set(key,{mat:o.material,chamber,parts:[]});
+      byMat.get(key).parts.push(geo);
     });
     root.clear();
-    for(const [mat,parts] of byMat){
+    for(const {mat,chamber,parts} of byMat.values()){
       const geo=mergeGeometries(parts,false);
       parts.forEach(p=>p.dispose());
       if(!geo)continue;
       const mesh=new THREE.Mesh(geo,mat);
-      mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);
+      mesh.castShadow=true;mesh.receiveShadow=true;
+      if(chamber)mesh.userData.chamber=chamber;
+      root.add(mesh);
     }
   };
 }
 
 // Short local guides remain available even when the remote guide files fail.
 const guideRows={
+ ndl:[
+ ['国家图书馆 · 东京本馆','东京本馆位于永田町，主楼以连续的水平阳台和中央书库为特色。','馆内主要提供阅览与资料检索服务。入馆条件和开放安排请查阅官网。','永田町站 / 国会议事堂前站','约 1–2 小时'],
+ ['国立図書館・東京本館','東京本館は永田町にあり、水平に連なるバルコニーが特徴です。','資料の閲覧や検索に利用できます。利用条件は公式サイトをご確認ください。','永田町駅 / 国会議事堂前駅','約1～2時間'],
+ ['National library · Tokyo Main Library','The Tokyo Main Library in Nagatacho has continuous horizontal balconies around its central stacks.','Check the official website for access requirements and opening days before visiting.','Nagatacho / Kokkai-gijidomae Station','About 1–2 hours'],
+ ['국립도서관 · 도쿄 본관','도쿄 본관은 나가타초에 있으며 수평으로 이어진 발코니가 특징입니다.','방문 전 공식 사이트에서 이용 조건과 개관일을 확인하세요.','나가타초역 / 콧카이기지도마에역','약 1~2시간'],
+ ['राष्ट्रीय पुस्तकालय · टोक्यो','नागाताचो के मुख्य पुस्तकालय में लगातार क्षैतिज बालकनियाँ हैं।','जाने से पहले आधिकारिक वेबसाइट पर प्रवेश और समय देखें।','नागाताचो / कोक्काइ-गिजिदोमाए स्टेशन','लगभग 1–2 घंटे']],
+ diet:[
+ ['国会议事堂 · 中央塔 · 两院','国会议事堂由中央塔和两侧议院组成，正面左侧为众议院，右侧为参议院。','点击两翼可分别查看议院。参观安排请查询两院官网。','国会议事堂前站 / 永田町站','约 1 小时'],
+ ['国会議事堂・中央塔・両院','正面から見て左が衆議院、右が参議院です。','両翼を選ぶと各院の案内を表示します。見学は公式サイトをご確認ください。','国会議事堂前駅 / 永田町駅','約1時間'],
+ ['National Diet · Central tower · Two houses','Viewed from the front, the House of Representatives is on the left and the House of Councillors on the right.','Select either wing for its guide. Check the houses’ official websites for visitor arrangements.','Kokkai-gijidomae / Nagatacho Station','About 1 hour'],
+ ['국회의사당 · 중앙탑 · 양원','정면에서 왼쪽은 중의원, 오른쪽은 참의원입니다.','각 건물을 선택해 안내를 보고 공식 사이트에서 견학 일정을 확인하세요.','콧카이기지도마에역 / 나가타초역','약 1시간'],
+ ['राष्ट्रीय डाइट भवन · केंद्रीय मीनार','सामने से प्रतिनिधि सभा बाईं ओर और परिषद सभा दाईं ओर है।','दोनों भाग चुनकर जानकारी देखें और आधिकारिक वेबसाइट पर भ्रमण की व्यवस्था जाँचें।','कोक्काइ-गिजिदोमाए / नागाताचो स्टेशन','लगभग 1 घंटा']],
+ shugiin:[
+ ['众议院 · 国会议事堂左翼','从正面看，众议院位于国会议事堂中央塔的左侧。','观察石材立面和议院入口，参观须查询众议院官方安排。','国会议事堂前站 / 永田町站','约 1 小时'],
+ ['衆議院・正面左側','衆議院は国会議事堂の中央塔に向かって左側です。','見学の案内は衆議院の公式サイトで確認してください。','国会議事堂前駅 / 永田町駅','約1時間'],
+ ['House of Representatives · Left wing','The House of Representatives occupies the left wing when viewed from the front.','Check the House of Representatives website for tour arrangements.','Kokkai-gijidomae / Nagatacho Station','About 1 hour'],
+ ['중의원 · 왼쪽 건물','정면에서 중앙탑 왼쪽이 중의원입니다.','견학은 중의원 공식 사이트에서 확인하세요.','콧카이기지도마에역 / 나가타초역','약 1시간'],
+ ['प्रतिनिधि सभा · बायाँ भाग','सामने से केंद्रीय मीनार के बाईं ओर प्रतिनिधि सभा है।','भ्रमण के लिए सभा की आधिकारिक वेबसाइट देखें।','कोक्काइ-गिजिदोमाए / नागाताचो स्टेशन','लगभग 1 घंटा']],
+ sangiin:[
+ ['参议院 · 国会议事堂右翼','从正面看，参议院位于国会议事堂中央塔的右侧。','观察议院入口和对称的石材立面，参观安排请查询参议院官网。','国会议事堂前站 / 永田町站','约 1 小时'],
+ ['参議院・正面右側','参議院は国会議事堂の中央塔に向かって右側です。','見学の案内は参議院の公式サイトで確認してください。','国会議事堂前駅 / 永田町駅','約1時間'],
+ ['House of Councillors · Right wing','The House of Councillors occupies the right wing when viewed from the front.','Check the House of Councillors website for tour arrangements.','Kokkai-gijidomae / Nagatacho Station','About 1 hour'],
+ ['참의원 · 오른쪽 건물','정면에서 중앙탑 오른쪽이 참의원입니다.','견학은 참의원 공식 사이트에서 확인하세요.','콧카이기지도마에역 / 나가타초역','약 1시간'],
+ ['परिषद सभा · दायाँ भाग','सामने से केंद्रीय मीनार के दाईं ओर परिषद सभा है।','भ्रमण के लिए सभा की आधिकारिक वेबसाइट देखें।','कोक्काइ-गिजिदोमाए / नागाताचो स्टेशन','लगभग 1 घंटा']],
  gotokuji:[
  ['招财猫 · 三重塔 · 寺院','豪德寺是世田谷的禅寺，寺内供奉着许多招财猫。','沿林间参道走到佛殿，寻找猫像与三重塔。','宫之坂站','约 1 小时'],
  ['招き猫・三重塔・寺院','世田谷にある禅寺で、招き猫が並ぶ風景で知られています。','参道を歩き、招き猫と三重塔を見学しましょう。','宮の坂駅','約1時間'],
