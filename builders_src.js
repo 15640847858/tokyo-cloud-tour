@@ -1664,3 +1664,279 @@ function buildCity(scene, d, sr, isNight){
 }
 
 export { M, ANIM, RND, label, spots, box, cyl, cone, sph, beam, ring, tor, cnv, std, texMat, glowMat, facadeTex, glassTex, signTex, hipRoof, tree, pinkTree, treeMat, people, blink , buildCity, kawaraTex, paveTex, refineArchitecture };
+
+// Landmark-specific architectural details, in each attraction's local coordinates.
+// Shared instance batches keep the additional geometry inexpensive to render.
+function enhanceLandmark(id, root){
+  const batches={box:[],rod:[],ball:[]};
+  const dummy=new THREE.Object3D(), up=new THREE.Vector3(0,1,0);
+  const wood=0x98734d, dark=0x39434a, stone=0xc9c1ae, glass=0x678a9d,
+    metal=0x89969e, brick=0x974d39, roof=0x445464, gold=0xb49a62,
+    red=0xa73528, cream=0xe3d9c4;
+  function put(type,x,y,z,sx,sy,sz,c,q){
+    dummy.position.set(x,y,z); dummy.scale.set(sx,sy,sz);
+    if(q) dummy.quaternion.copy(q); else dummy.quaternion.identity();
+    dummy.updateMatrix(); batches[type].push([dummy.matrix.clone(),c]);
+  }
+  function B(x,y,z,w,h,d,c){put('box',x,y,z,w,h,d,c);}
+  function R(a,b,r,c){
+    const p=new THREE.Vector3(...a), v=new THREE.Vector3(...b).sub(p), len=v.length();
+    if(len<0.0001)return;
+    const q=new THREE.Quaternion().setFromUnitVectors(up,v.clone().normalize());
+    p.addScaledVector(v,0.5); put('rod',p.x,p.y,p.z,r,len,r,c,q);
+  }
+  function S(x,y,z,r,c){put('ball',x,y,z,r,r,r,c);}
+  function arch(x,y,z,w,h,c,r=0.045){
+    const spring=y+h-w/2;
+    R([x-w/2,y,z],[x-w/2,spring,z],r,c);
+    R([x+w/2,y,z],[x+w/2,spring,z],r,c);
+    for(let i=0;i<10;i++){
+      const a=i*Math.PI/10,b=(i+1)*Math.PI/10;
+      R([x+Math.cos(a)*w/2,spring+Math.sin(a)*w/2,z],
+        [x+Math.cos(b)*w/2,spring+Math.sin(b)*w/2,z],r,c);
+    }
+  }
+  function facade(x,y,z,w,h,n,c,frame){
+    for(let i=0;i<n;i++){
+      const xx=x-w/2+(i+0.5)*w/n, ww=w/n*0.62;
+      B(xx,y,z,ww,h,0.035,c);
+      B(xx,y-h/2,z+0.025,ww+0.08,0.045,0.07,frame);
+      B(xx,y,z+0.025,0.025,h,0.045,frame);
+    }
+  }
+  function ovalRing(x,y,z,rx,rz,c,r){
+    for(let i=0;i<32;i++){
+      const a=i*Math.PI/16,b=(i+1)*Math.PI/16;
+      R([x+rx*Math.cos(a),y,z+rz*Math.sin(a)],[x+rx*Math.cos(b),y,z+rz*Math.sin(b)],r,c);
+    }
+  }
+  switch(id){
+    case 'skytree':
+      // Observation deck glazing and radial floor supports.
+      for(const [y,r,h] of [[11.5,1.31,0.88],[14.6,0.91,0.74]]){
+        for(let i=0;i<32;i++){const a=i*Math.PI/16,x=Math.cos(a)*r,z=Math.sin(a)*r;
+          R([x,y-h/2,z],[x,y+h/2,z],0.022,metal);}
+        ovalRing(0,y-h/2,0,r*1.06,r*1.06,cream,0.035);
+      }
+      break;
+    case 'tower':
+      for(const side of [-1,1]){
+        for(let i=-4;i<=4;i++) B(i*0.28,6.5,side*1.29,0.035,0.92,0.045,cream);
+        for(let i=-4;i<=4;i++) B(side*1.29,6.5,i*0.28,0.045,0.92,0.035,cream);
+      }
+      B(0,6.03,0,2.86,0.08,2.86,red);
+      break;
+    case 'sensoji':
+      // Tile courses, ridge-end ornaments and timber bracket ends.
+      for(let i=-14;i<=14;i++){
+        const x=i*0.28;
+        R([x,2.94,-3.0],[x*0.67,4.55,-5.5],0.027,roof);
+        R([x,2.94,-8.0],[x*0.67,4.55,-5.5],0.027,roof);
+      }
+      for(const x of [-3.8,-2.7,-1.35,0,1.35,2.7,3.8]){
+        B(x,3.02,-3.36,0.18,0.2,0.56,red);
+        B(x,3.16,-3.25,0.24,0.12,0.47,cream);
+      }
+      for(const x of [-2.35,2.35]) for(let i=-3;i<=3;i++)
+        R([x+i*0.07,3.56,6.1],[x+i*0.07,3.57,7.32],0.022,roof);
+      break;
+    case 'shibuya':
+      // Curved storefront facade ribs and the crossing's tactile edges.
+      for(let i=0;i<9;i++){const a=-Math.PI/2+i*Math.PI/8;
+        const x=-3.72+Math.cos(a)*0.57,z=2.32+Math.sin(a)*0.57;
+        R([x,4.8,z],[x,5.8,z],0.028,metal);}
+      for(let i=0;i<18;i++) B(-2.0+i*0.23,0.41,1.82,0.13,0.025,0.2,0xbca553);
+      break;
+    case 'shinjuku':
+      for(const x of [1.3,4.9]){
+        for(let y=0.8;y<7.7;y+=0.42){
+          B(x,y,-1.03,2.26,0.034,0.05,metal);
+          B(x,y,-3.37,2.26,0.034,0.05,metal);
+        }
+        for(const dx of [-0.85,0.85]) B(x+dx,8.35,-1.63,0.09,0.9,0.09,cream);
+      }
+      break;
+    case 'akiba':
+      // Outdoor vending machines and the railway viaduct's steel webs.
+      for(let i=0;i<6;i++){
+        const x=-1.3+i*0.48;
+        B(x,0.78,2.78,0.27,0.26,0.05,glass);
+        B(x,0.52,2.79,0.19,0.05,0.05,dark);
+      }
+      for(let x=-5;x<5;x+=1.25){
+        R([x,2.65,-4.6],[x+1.2,3.32,-4.6],0.055,metal);
+      }
+      break;
+    case 'ueno':
+      for(let i=-5;i<=5;i++){
+        const x=i*0.52; arch(x,0.45,-1.025,0.37,1.35,stone,0.035);
+      }
+      for(let i=-6;i<=6;i++) B(i*0.52,2.34,-0.7,0.19,0.12,0.34,roof);
+      break;
+    case 'toudai':
+      for(let i=0;i<5;i++) arch(-1.75+i*0.88,0.5,-2.68,0.55,1.25,stone,0.055);
+      for(const x of [-0.5,0.5]) B(x,3.15,-2.45,0.09,1.4,0.09,brick);
+      break;
+    case 'palace':
+      for(let i=0;i<22;i++){
+        const x=-5.5+i*0.51;
+        B(x,0.38+(i%2)*0.15,3.97,0.46,0.27,0.08,i%3?0xa79d88:0x938875);
+        B(x+0.12,0.88,3.97,0.44,0.25,0.08,0xb0a590);
+      }
+      for(const x of [-1.7,1.7]){
+        R([x,1.53,3.7],[x,1.53,5.55],0.055,dark);
+        for(const z of [3.7,4.6,5.55]) R([x,1.06,z],[x,1.53,z],0.045,dark);
+      }
+      break;
+    case 'tokyost':
+      for(let x=-4.5;x<=4.5;x+=0.9){
+        arch(x,0.38,0.01,0.57,0.86,cream,0.045);
+        arch(x,1.3,0.01,0.52,1.0,cream,0.04);
+      }
+      for(let x=-5.9;x<=5.9;x+=0.35) B(x,2.83,0.08,0.13,0.15,0.16,cream);
+      break;
+    case 'meiji':
+      for(const x of [-1.55,1.55]){
+        B(x,0.59,3.9,0.54,0.58,0.54,dark);
+        B(x,0.34,3.9,0.68,0.12,0.68,stone);
+      }
+      for(let i=0;i<13;i++) B(0,0.36,3.15-i*0.46,2.55,0.025,0.035,stone);
+      break;
+    case 'odaiba':
+      // Fuji TV sphere's longitude and latitude seams.
+      for(let j=-2;j<=2;j++){
+        const yy=j*0.42,rr=Math.sqrt(1.5*1.5-yy*yy);
+        ovalRing(-3.8,3.3+yy,-2.2,rr,rr,metal,0.022);
+      }
+      for(let i=0;i<8;i++){const a=i*Math.PI/4;
+        for(let j=0;j<10;j++){const t=-1.45+j*0.29,u=t+0.29;
+          R([-3.8+1.5*Math.cos(t)*Math.cos(a),3.3+1.5*Math.sin(t),-2.2+1.5*Math.cos(t)*Math.sin(a)],
+            [-3.8+1.5*Math.cos(u)*Math.cos(a),3.3+1.5*Math.sin(u),-2.2+1.5*Math.cos(u)*Math.sin(a)],0.018,metal);
+        }
+      }
+      break;
+    case 'roppongi':
+      for(let y=0.7;y<8.5;y+=0.42){
+        const rad=2.55-(y/9)*0.55, half=rad/Math.sqrt(2);
+        B(-1.6,y,-1.6+half,half*2,0.035,0.05,metal);
+        B(-1.6+half,y,-1.6,0.05,0.035,half*2,metal);
+      }
+      B(-1.6,9.48,-1.6,1.3,0.02,0.12,cream);
+      B(-1.6,9.48,-1.6,0.12,0.02,1.3,cream);
+      break;
+    case 'ikebukuro':
+      for(let y=0.65;y<8.5;y+=0.47){
+        B(4.1,y,-0.035,2.65,0.045,0.06,metal);
+        B(5.46,y,-1.4,0.06,0.045,2.65,metal);
+      }
+      for(const x of [2.8,3.45,4.1,4.75,5.4]) B(x,4.4,-0.025,0.04,8.7,0.06,cream);
+      break;
+    case 'waseda':
+      for(let i=0;i<5;i++){
+        const x=-0.8+i*0.9; arch(x,0.45,-1.42,0.57,1.22,stone,0.055);
+      }
+      for(const x of [0.48,1.52]) B(x,4.2,-1.21,0.1,1.5,0.1,stone);
+      break;
+    case 'shinagawa':
+      for(let x=-3.6;x<=3.6;x+=0.45) B(x,2.66,-1.2,0.055,0.11,3.3,metal);
+      for(let x=-5;x<=5;x+=1.25) R([x,1.68,3.85],[x,2.15,3.85],0.035,metal);
+      R([-5,2.15,3.85],[5,2.15,3.85],0.035,metal);
+      break;
+    case 'ginza':
+      for(let i=0;i<4;i++) arch(-4.25+i*0.56,0.4,-0.23,0.42,1.3,stone,0.045);
+      B(-3.4,4.2,-1.4,2.55,0.16,2.55,stone);
+      for(const x of [-4,-2.8]) B(x,5.05,-0.79,0.09,1.5,0.09,stone);
+      break;
+    case 'harajuku':
+      for(let z=-3.2;z<2.2;z+=0.23) B(-4.12,1.15,z,0.075,1.9,0.06,wood);
+      for(let i=0;i<5;i++) B(-4.05,2.22,-2.7+i*1.05,0.1,0.12,0.75,cream);
+      break;
+    case 'toyosu':
+      for(let x=-5.7;x<1.4;x+=0.48){
+        B(x,3.87,-2.4,0.08,0.07,3.2,stone);
+      }
+      for(let x=-5.6;x<1.4;x+=0.7) B(x,1.08,-0.15,0.08,1.5,0.13,metal);
+      break;
+    case 'dome':
+      // Exterior radial membrane seams.
+      for(let i=0;i<20;i++){
+        const a=i*Math.PI/10;
+        for(let j=1;j<9;j++){
+          const t=j*Math.PI/18,u=(j+1)*Math.PI/18;
+          const point=v=>[-2.4+6.41*Math.sin(v)*Math.cos(a),0.8+3.34*Math.cos(v),6.41*0.88*Math.sin(v)*Math.sin(a)];
+          R(point(t),point(u),0.019,0xd6d4ce);
+        }
+      }
+      break;
+    case 'stadium':
+      for(let i=0;i<80;i++){
+        const a=i*Math.PI/40;
+        for(let k=0;k<4;k++){
+          const r=9.02-k*0.58,y=1.12+k*0.8;
+          R([r*Math.cos(a),y-0.34,r*0.72*Math.sin(a)],
+            [(r-0.12)*Math.cos(a),y+0.25,(r-0.12)*0.72*Math.sin(a)],0.035,wood);
+        }
+      }
+      break;
+    case 'yokohama':
+      for(let y=0.9;y<10.5;y+=0.42){
+        const w=y<3.9?3.05:y<6.6?2.7:y<9?2.35:2;
+        const d=y<3.9?2.45:y<6.6?2.2:y<9?1.95:1.7;
+        B(-6.3,y,-1.2+d/2+0.02,w,0.04,0.05,metal);
+      }
+      break;
+    case 'yanaka':
+      for(let x=-4.6;x<2.8;x+=0.58) B(x,0.36,0,0.035,0.02,2.5,stone);
+      break;
+    case 'kamakura':
+      for(let x=-10;x<10;x+=1.15){
+        B(x,0.55,3.3,0.48,0.025,0.16,cream);
+      }
+      for(let x=-10;x<10;x+=1.7) R([x,0.55,3.7],[x,0.55,4.2],0.022,0x96c8de);
+      break;
+    case 'ghibli':
+      // Brass window frames and circular portholes.
+      for(const x of [-0.7,1.1]){
+        arch(x,1.86,-0.26,0.51,0.68,gold,0.035);
+      }
+      for(let i=0;i<6;i++){
+        const a=i*Math.PI/3;
+        S(-2.1+0.85*Math.cos(a),2.45,-1+0.85*Math.sin(a),0.07,gold);
+      }
+      break;
+    case 'kasukabe':
+      for(let i=0;i<9;i++) B(-4.1+i*0.65,1.6,-0.67,0.4,0.72,0.06,glass);
+      B(-1.4,0.51,-0.63,6.3,0.1,0.13,cream);
+      break;
+    case 'kichijoji':
+      for(let i=0;i<8;i++) B(-2.9,1.65,-3.25+i*0.56,1.75,0.07,0.07,metal);
+      ovalRing(-1.8,0.4,2.6,2.9,2.03,0x82aa9c,0.055);
+      break;
+    case 'kawagoe':
+      for(const x of [-2.2,0.6,3.1]){
+        for(const dx of [-0.5,0,0.5]) B(x+dx,1.4,-2.04,0.07,0.65,0.08,dark);
+        B(x,1.8,-2.03,1.7,0.1,0.12,cream);
+      }
+      break;
+    case 'inagi':
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5;
+        R([-3.1,2.65,-2.2],[-3.1+1.23*Math.cos(a),2.65+1.23*Math.sin(a),-2.2],0.025,cream);
+      }
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        R([3.4+1.18*Math.cos(a),0.82,1.9+1.18*Math.sin(a)],
+          [3.4+0.45*Math.cos(a),1.5,1.9+0.45*Math.sin(a)],0.025,metal);
+      }
+      break;
+  }
+  const geos={box:new THREE.BoxGeometry(1,1,1),rod:new THREE.CylinderGeometry(1,1,1,6),ball:new THREE.SphereGeometry(1,8,6)};
+  for(const type of Object.keys(batches)){
+    const items=batches[type];
+    if(!items.length){geos[type].dispose();continue;}
+    const mesh=new THREE.InstancedMesh(geos[type],new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.72,metalness:0.12}),items.length);
+    items.forEach(([m,c],i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,new THREE.Color(c));});
+    mesh.receiveShadow=true; root.add(mesh);
+  }
+}
+export { enhanceLandmark };
