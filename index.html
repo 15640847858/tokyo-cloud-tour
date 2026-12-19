@@ -482,6 +482,70 @@ header #langMenu{right:auto;min-width:172px}
 .gdBtn:disabled{opacity:.35;cursor:default}
 .gdBtn.ghost{border-color:transparent;background:transparent;color:rgba(242,234,216,.6)}
 @media (max-width:560px){ .gdCard{padding:18px 16px 13px;border-radius:19px} .gdPage h2{font-size:21px} .gdBody{font-size:13px;line-height:1.9} }
+
+/* City atlas interface */
+#atlasMobile{display:none}
+.atlasSettings{border-top:1px solid var(--atlas-line);margin-top:15px;padding-top:14px}
+.atlasSettings summary{cursor:pointer;color:#f4efe4;font-weight:650;font-size:15px}
+.atlasSettings summary h2{display:inline!important;padding:0!important}
+#panel .atlasSettings #setMod{border:0;margin:0;padding:12px 0 0}
+@media(max-width:760px){
+ #atlasMobile{display:block;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;background:#f0bd72;color:#241b10;border:0;border-radius:12px;padding:11px 15px;font-weight:700;box-shadow:0 6px 22px #0005}
+ body:has(#panel:not(.hidden)) #atlasMobile,body:has(#info.hasSpot) #atlasMobile{display:none}
+}
+:root{--atlas-ink:#101a25;--atlas-paper:#f4efe4;--atlas-muted:#aeb9c3;--atlas-accent:#f0bd72;--atlas-line:rgba(230,237,241,.15)}
+body{background:#111b25}
+header{padding:18px 24px;align-items:center;background:linear-gradient(180deg,rgba(12,20,30,.78),rgba(12,20,30,0));gap:16px}
+header>div:first-child{display:grid;grid-template-columns:42px auto;column-gap:11px;align-items:center}
+header>div:first-child::before{content:'';grid-row:1 / 3;width:42px;height:42px;border:1px solid rgba(255,216,158,.65);border-radius:13px;background:#172331 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Cpath d='M8 31h26M14 31l7-23 7 23M16 24h10M18 17h6M12 31l9-8 9 8' fill='none' stroke='%23f0bd72' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/cover}
+header h1{font-size:23px;letter-spacing:.07em;line-height:1.15;color:var(--atlas-paper)}
+header p{font-size:11px;letter-spacing:.06em;color:#d5dce1;max-width:420px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+header .btns{gap:8px}
+header .btns button,header #langBtn{min-height:38px;border:1px solid var(--atlas-line);border-radius:11px;background:rgba(19,29,41,.88);color:var(--atlas-paper);box-shadow:none}
+header #menuBtn{background:var(--atlas-accent);color:#241b10;font-weight:700}
+#panel{top:91px;left:24px;width:320px;max-height:calc(100dvh - 153px);padding:0;background:rgba(17,27,39,.94);border:1px solid var(--atlas-line);border-radius:22px;box-shadow:0 18px 55px rgba(0,0,0,.26);backdrop-filter:blur(20px)}
+.pScroll{padding:20px;scrollbar-width:thin;scrollbar-color:#53606c transparent}
+#panelClose{top:13px;right:13px;background:rgba(255,255,255,.07);border:1px solid var(--atlas-line);color:#dce2e6;text-shadow:none}
+#panel .mod{background:transparent;border:0;border-top:1px solid var(--atlas-line);border-radius:0;padding:15px 0 0;margin:15px 0 0}
+#panel .mod h2{color:var(--atlas-paper);font-size:15px;letter-spacing:.02em}
+#panel .mod .about{color:var(--atlas-muted)}
+#panel #setMod{margin-top:16px}
+#atlasIntro{padding:3px 0 0}
+.atlasKicker{font-size:10px;font-weight:700;letter-spacing:.2em;color:var(--atlas-accent);margin-bottom:10px}
+#atlasTitle{font-size:30px;line-height:1.17;letter-spacing:-.035em;color:var(--atlas-paper);font-weight:650;margin:0 22px 8px 0}
+#atlasDesc{font-size:13px;line-height:1.65;color:#c3cbd1;margin-bottom:16px}
+.atlasRule{height:1px;background:var(--atlas-line);margin:17px 0 12px}
+#atlasFeatured{font-size:12px;letter-spacing:.09em;color:var(--atlas-accent);font-weight:700;margin-bottom:9px}
+#atlasCards{display:grid;gap:8px}
+.atlasCard{display:flex;align-items:center;gap:11px;text-align:left;width:100%;padding:6px;border:1px solid var(--atlas-line);border-radius:13px;background:rgba(255,255,255,.045);backdrop-filter:none;color:var(--atlas-paper);min-height:62px}
+.atlasCard img{width:60px;height:48px;object-fit:cover;border-radius:8px;background:#34414d;flex:none}
+.atlasCard span{flex:1;min-width:0}
+.atlasCard b,.atlasCard small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.atlasCard b{font-size:14px;font-weight:650}
+.atlasCard small{font-size:11px;color:var(--atlas-muted);margin-top:3px}
+.atlasCard i{font-style:normal;color:var(--atlas-accent);padding-right:6px;font-size:19px}
+#atlasExplore{width:100%;border-radius:11px;background:var(--atlas-accent);color:#241b10;border:0;font-weight:700;margin-top:12px;padding:11px}
+@media(hover:hover){.atlasCard:hover,#panel .route:hover{background:rgba(255,255,255,.1);border-color:rgba(240,189,114,.5)}}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--atlas-accent);outline-offset:3px}
+#info{background:rgba(17,27,39,.96);border:1px solid var(--atlas-line);border-radius:20px;right:24px;bottom:24px}
+#statusbar{left:24px;bottom:20px;border-radius:12px;background:rgba(17,27,39,.9);border:1px solid var(--atlas-line);padding:9px 13px}
+#hint{background:rgba(17,27,39,.65);border:1px solid var(--atlas-line);border-radius:10px;padding:7px 12px;opacity:1;bottom:20px;color:#d5dce1}
+.spBox{background:#172331;border-color:var(--atlas-line);border-radius:20px}
+@media(max-width:760px){
+ header{padding:10px 12px;gap:8px}
+ header>div:first-child{grid-template-columns:32px auto;column-gap:7px}
+ header>div:first-child::before{width:32px;height:32px;border-radius:9px}
+ header h1{font-size:17px;white-space:nowrap}
+ header p{display:none}
+ header .btns{overflow:visible;max-width:none}
+ #panel{top:60px;left:10px;right:10px;width:auto;max-height:calc(100dvh - 82px)}
+ .pScroll{padding:16px}
+ #atlasTitle{font-size:25px}
+ #info{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom))}
+ #statusbar{left:8px;bottom:calc(8px + env(safe-area-inset-bottom));padding:5px 10px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script type="importmap">
@@ -497,11 +561,12 @@ header #langMenu{right:auto;min-width:172px}
   <div class="btns"><select id="langSel" aria-label="Language"><option value="zh">中文</option><option value="ja">日本語</option><option value="en">English</option><option value="ko">한국어</option><option value="hi">हिन्दी</option></select><button id="menuBtn">菜单</button><button id="homeBtn">全景</button><button id="rotateBtn" class="active">自动旋转</button><button id="nightBtn">环境：白天</button><button id="wxModeBtn">天气：实时</button><button id="groundBtn">地面：地图</button><button id="cardBtn">📮 明信片</button><button id="bgmBtn">🎵 音乐：关</button></div>
 </header>
 <aside id="panel"><button id="panelClose" aria-label="关闭菜单">×</button>
-  <div class="pScroll"><section class="mod" id="setMod"><h2 id="hSetT">设置</h2><div class="setGrid" id="setGrid"></div></section>
+  <div class="pScroll"><section id="atlasIntro"><div class="atlasKicker">TOKYO / CITY ATLAS</div><h2 id="atlasTitle">走进东京</h2><p id="atlasDesc">穿行于立体地标之间，发现街区故事与旅行路线。</p><div class="atlasRule"></div><div id="atlasFeatured">精选地标</div><div id="atlasCards"></div><button id="atlasExplore">探索全部景点 →</button></section><section class="mod" id="setMod"><h2 id="hSetT">设置</h2><div class="setGrid" id="setGrid"></div></section>
   <section class="mod"><h2 id="hSpotsT">景点介绍</h2><div class="spotTools"><div class="searchWrap"><input id="search" type="text" placeholder="搜索景点，如：迪士尼 / 银座"><button id="searchX" aria-label="clear">✕</button></div></div><div id="spotHits"></div><div id="spotQuick"></div><button id="spOpen" class="route"><b id="spOpenB">全部景点</b><small id="spOpenS"></small></button></section>
   <section class="mod"><h2 id="hToursT">精选玩法</h2><button id="tourOpen" class="route"><b id="tourOpenB">精选玩法</b><small id="tourOpenS"></small></button></section>
   <section class="mod"><h2 id="hGsT">御朱印护照</h2><p class="about" id="gsProg">已收集 0/24</p><button id="gsOpen" class="route"><b id="gsOpenB">打开护照</b><small id="gsOpenS">打开景点卡点「盖御朱印」，集齐 24 处朱印</small></button></section>
   <section class="mod"><h2 id="hAboutT">关于云游东京</h2><p class="about" id="visitLine"></p><p class="about" id="aboutEl">真实地图与建筑数据来自 OpenStreetMap：市中心 14,000 栋建筑按真实轮廓生成，景点周边只保留高楼地标。景点照片来自 Wikimedia Commons，作者与授权标注在介绍卡内。<br>地图 © OpenStreetMap contributors<br>卫星影像 © Esri, Maxar, Earthstar Geographics<br>天空：three.js 官网示例 Sky</p><p class="about" id="modelCredit">明治神宫鸟居模型：Quaternius，CC0（经 Poly Pizza 取得）</p></section></div></aside>
+<button id="atlasMobile" type="button">探索东京 ↑</button>
 <div id="flashFx"></div>
 <div id="statusbar"><span id="sbClock">东京 --:--</span><span id="sbWx"></span><span id="sbMode">白天</span></div><div id="tourbar"></div>
 <div id="pcModal"><div class="pcBox"><img id="pcImg" alt="postcard"><div class="pcRow"><a id="pcSave" download="tokyo-postcard.png">保存图片</a><button id="pcClose" aria-label="close">×</button></div><p id="pcHint">也可以长按图片保存到相册</p></div></div>
@@ -511,13 +576,13 @@ header #langMenu{right:auto;min-width:172px}
 <div id="tourModal"><div class="spBox"><div class="gsHead"><h3 id="tourTitle">精选玩法</h3><button id="tourClose" aria-label="close">×</button></div><div style="margin-top:10px"><button id="daytripBtn" class="route"><b>东京经典一日游</b>：谷中银座 → 浅草寺 → 东京晴空塔 → 上野公园 → 秋叶原 → 皇居 → 东京站 → 银座<small>开始播放（白天·晴）</small></button><button class="route" data-tour="trendy"><b>东京潮流之旅</b>：池袋 → 新宿 → 原宿 → 明治神宫 → 涩谷 → 六本木 → 东京塔 → 品川<small>开始播放（黄昏）</small></button><button class="route" data-tour="night"><b>东京夜景之旅</b>：国立竞技场 → 东京巨蛋 → 丰洲市场 → teamLab → 台场 → 横滨 → 稻城 → 迪士尼<small>开始播放（自动切换夜晚）</small></button><button class="route" data-tour="culture"><b>东京文化之旅</b>：东京大学 → 早稻田大学 → 吉祥寺 → 吉卜力美术馆 → 川越 → 春日部 → 富士山 → 镰仓高校前<small>开始播放（白天·雪景）</small></button><p class="about" id="discEl">路线与机场线路均为示意：地图距离经过压缩，仅用于可视化，不能作为实际导航距离；时间与票价为参考值。</p></div></div></div>
 <div id="wxModal"><div class="spBox"><div class="gsHead"><h3 id="hWxT">实时天气 · 东京</h3><button id="wxClose" aria-label="close">×</button></div><div id="wxBody" style="margin-top:12px">正在获取天气…</div><div id="wxHomeLine"></div></div></div>
 <div id="gsEdit"><div class="geBox"><div id="gsEditStamp"></div><input id="gsNoteIn" maxlength="24" autocomplete="off"><div class="geRow"><button id="gsSaveBtn">保存</button><button id="gsDelBtn">删除这枚章</button></div><button id="gsEditClose" aria-label="close">×</button></div></div>
-<div id="sheetShade"></div><section id="info"><div id="sheetHandle"></div><div id="sheetPeek"></div><button id="cardCollapse" aria-label="收起">⌄</button><button id="cardX" aria-label="关闭">×</button><div id="stampFx"></div><div id="infoBody"><h3>欢迎云游东京</h3><p>拖动旋转、滚轮缩放。点击地图上的立体景点查看介绍，地图上彩色的发光线路是机场进城的推荐走法，线路上的光点是列车前进的方向。</p><div class="meta">成田机场距离已压缩显示，否则市中心景点会小得看不清。</div></div></section>
+<div id="sheetShade"></div><section id="info" style="display:none"><div id="sheetHandle"></div><div id="sheetPeek"></div><button id="cardCollapse" aria-label="收起">⌄</button><button id="cardX" aria-label="关闭">×</button><div id="stampFx"></div><div id="infoBody"><h3>欢迎云游东京</h3><p>拖动旋转、滚轮缩放。点击地图上的立体景点查看介绍，地图上彩色的发光线路是机场进城的推荐走法，线路上的光点是列车前进的方向。</p><div class="meta">成田机场距离已压缩显示，否则市中心景点会小得看不清。</div></div></section>
 <div id="bldgStatus">正在加载真实建筑数据…</div>
 <div id="hint">拖动旋转 · 滚轮缩放 · 点击景点查看介绍</div>
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261108.40';
+const BUILD='20261219.01';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -536,14 +601,14 @@ const camera = new THREE.PerspectiveCamera(48, innerWidth/innerHeight, 2, 2000);
 camera.position.set(0, 86, 132);
 const renderer = new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer:coarse)').matches ? 1.75 : 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, matchMedia('(pointer:coarse)').matches ? 1.25 : 1.5));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.80;
 container.appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.enableDamping = true; controls.maxPolarAngle = Math.PI*0.46; controls.minDistance = 18; controls.maxDistance = 330; controls.autoRotate = true; controls.autoRotateSpeed = 0.5;
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI*0.46; controls.minDistance = 18; controls.maxDistance = 330; controls.autoRotate = !matchMedia('(prefers-reduced-motion: reduce)').matches; controls.autoRotateSpeed = 0.5; if(!controls.autoRotate) document.getElementById('rotateBtn').classList.remove('active');
 
 const hemi = new THREE.HemisphereLight(0xcfe4f7, 0xe8d9c0, 0.68); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffd9a8, 2.5);
@@ -796,7 +861,7 @@ function applySpotFilter(){ const q=spotQ.trim().toLowerCase(); const filtering=
   const sx2=document.getElementById('spSearchX'); if(sx2) sx2.classList.toggle('on', !!q);
   const sa=document.getElementById('spAreas'); if(sa) sa.style.display=filtering?'none':'';
   const qk=document.getElementById('spotQuick'); if(qk){ qk.innerHTML=''; if(q){ const seen=new Set(); document.querySelectorAll('#spots .spot').forEach(b=>{ if(b.style.display==='none'||seen.has(b.dataset.sid)||seen.size>=10) return; seen.add(b.dataset.sid); const c=document.createElement('button'); c.className='spot'; c.textContent=b.textContent; c.onclick=()=>b.click(); qk.appendChild(c); }); } qk.style.display=q?'flex':'none'; } }
-spotsEl.addEventListener('click', e=>{ const b=e.target.closest('.spot'); if(!b) return; const sp=allSpotsMap()[b.dataset.sid]; if(!sp) return; selectGroup(SPOT_GROUPS[sp.id]||sp); showInfo(sp); const sm=document.getElementById('spModal'); if(sm) sm.style.display='none'; if(innerWidth<=760) document.getElementById('panel').classList.add('hidden'); });
+spotsEl.addEventListener('click', e=>{ const b=e.target.closest('.spot'); if(!b) return; const sp=allSpotsMap()[b.dataset.sid]; if(!sp) return; flyTo(sp.x,sp.z,34,24); selectGroup(SPOT_GROUPS[sp.id]||sp); showInfo(sp); const sm=document.getElementById('spModal'); if(sm) sm.style.display='none'; if(innerWidth<=760) document.getElementById('panel').classList.add('hidden'); });
 
 const infoEl=document.getElementById('info');
 const infoBody=document.getElementById('infoBody');
@@ -881,7 +946,7 @@ function showInfo(s){ clearStampFx(); hideWelcomeToast(); infoEl.style.display='
     const car = carList.length? '<div class="car"><img id="carImg" alt="'+s.name+'">'+(carList.length>1?'<button class="carBtn prev" id="carPrev" aria-label="'+T('prevImg')+'">‹</button><button class="carBtn next" id="carNext" aria-label="'+T('nextImg')+'">›</button><div class="carDots">'+carList.map(()=>'<i></i>').join('')+'</div>':'')+'</div>' : '';
     infoBody.innerHTML=car+'<h3>'+sName(s)+'</h3><div class="facts">'+inf.facts+'</div>'+(BEST[s.id]?'<span class="bestTag">'+BEST_ICON[BEST[s.id]]+' '+T('bt_'+BEST[s.id])+'</span>':'')+'<div class="wxLine" id="wxLine"></div>'+actions+'<div class="gtabs"><button class="gtab on" data-p="ov">'+T('tabOverview')+'</button><button class="gtab" data-p="gd">'+T('tabGuide')+'</button><button class="gtab" data-p="nb">'+T('tabNearby')+'</button></div><div class="gpanel" data-p="ov"><h4>'+T('history')+'</h4><p>'+inf.hist+'</p>'+(m?metaHtml(s):'')+'</div><div class="gpanel" data-p="gd" style="display:none"><h4>'+T('guideQuick')+'</h4><p>'+inf.now+'</p>'+detHtml(inf)+'<div class="credit">'+T('priceNote')+'</div></div><div class="gpanel" data-p="nb" style="display:none">'+nearHtml(s)+'</div>'+(carList.length?'<div class="credit" id="carCredit"></div>':'');
     infoBody.querySelectorAll('.gtab').forEach(btn=>{ btn.onclick=()=>{ infoBody.querySelectorAll('.gtab').forEach(b=>b.classList.toggle('on', b===btn)); infoBody.querySelectorAll('.gpanel').forEach(pn=>{ pn.style.display=(pn.dataset.p===btn.dataset.p)?'':'none'; }); }; });
-    infoBody.querySelectorAll('.nearBtn').forEach(btn=>{ btn.onclick=()=>{ const t=allSpotsMap()[btn.dataset.sid]; if(t){ selectGroup(t); showInfo(t); } }; });
+    infoBody.querySelectorAll('.nearBtn').forEach(btn=>{ btn.onclick=()=>{ const t=allSpotsMap()[btn.dataset.sid]; if(t){ flyTo(t.x,t.z,34,24); selectGroup(SPOT_GROUPS[t.id]||t); showInfo(t); } }; });
     if(carList.length){ carRender(); restartCar(); const pv=document.getElementById('carPrev'), nx=document.getElementById('carNext'); if(pv) pv.onclick=()=>carGo(-1); if(nx) nx.onclick=()=>carGo(1);
       const carEl=infoBody.querySelector('.car'); let tx=null; carEl.addEventListener('touchstart',e=>{ tx=e.touches[0].clientX; stopCar(); },{passive:true}); carEl.addEventListener('touchend',e=>{ if(tx===null) return; const dx=e.changedTouches[0].clientX-tx; if(Math.abs(dx)>32) carGo(dx<0?1:-1); else restartCar(); tx=null; },{passive:true}); }
   } else { carList=[]; infoBody.innerHTML='<h3>'+sName(s)+'</h3><p>'+locDesc(s)+'</p>'+actions+(m?metaHtml(s):''); }
@@ -932,7 +997,7 @@ const spSearchXEl=document.getElementById('spSearchX'); if(spSearchXEl) spSearch
 document.getElementById('menuBtn').onclick=()=>document.getElementById('panel').classList.toggle('hidden');
 document.getElementById('panelClose').onclick=()=>document.getElementById('panel').classList.add('hidden');
 if(innerWidth<=760) document.getElementById('panel').classList.add('hidden');
-document.getElementById('homeBtn').onclick=()=>{ flyHome(); clearSelection(); };
+document.getElementById('homeBtn').onclick=()=>{ closeCard(); flyHome(); if(innerWidth>760) document.getElementById('panel').classList.remove('hidden'); };
 
 // 一日经典游金色线路
 const dayIds=['yanaka','sensoji','skytree','ueno','akiba','palace','tokyost','ginza'];
@@ -1414,7 +1479,7 @@ renderGoshuin();
 
 
 window.__cur={type:'welcome'};
-function renderWelcome(){ ambSet('off'); window.__cur={type:'welcome'}; infoBody.innerHTML='<h3>'+T('welcome')+'</h3><p>'+T('welcomeBody')+'</p><div class="meta">'+T('naritaNote')+'</div>'; setPeek(T('welcome'), T('welcomeSub'), null); const wt=document.getElementById('wtTitle'), wb=document.getElementById('wtBody'); if(wt) wt.textContent=T('welcome'); if(wb) wb.textContent=T('welcomeSub'); }
+function renderWelcome(){ infoEl.style.display='none'; ambSet('off'); window.__cur={type:'welcome'}; infoBody.innerHTML='<h3>'+T('welcome')+'</h3><p>'+T('welcomeBody')+'</p><div class="meta">'+T('naritaNote')+'</div>'; setPeek(T('welcome'), T('welcomeSub'), null); const wt=document.getElementById('wtTitle'), wb=document.getElementById('wtBody'); if(wt) wt.textContent=T('welcome'); if(wb) wb.textContent=T('welcomeSub'); }
 function renderTourBtns(){ const stopsOf=ids=>ids.map(id=>{ const sp=spots.find(v=>v&&v.id===id); return sp?sName(sp):id; }).join(' \u2192 '); const colon=LANG==='zh'?'\uFF1A':': ';
   const setB=(el,key,ids,playKey)=>{ if(el) el.innerHTML='<b>'+T('tourNames')[key]+'</b>'+colon+stopsOf(ids)+'<small>'+T(playKey)+'</small>'; };
   setB(document.getElementById('daytripBtn'),'classic',dayIds,'playClassic');
@@ -1459,7 +1524,8 @@ async function applyLang(l){ LANG=l; try{ localStorage.setItem('tt_lang', l); }c
 }
 const hdrBtns=document.querySelector('header .btns');
 function layoutControls(){ const mobile=innerWidth<=760; const grid=document.getElementById('setGrid'); if(!grid||!hdrBtns) return;
-  ['homeBtn','rotateBtn','nightBtn','wxModeBtn','groundBtn','cardBtn','bgmBtn'].forEach(id=>{ const el=document.getElementById(id); if(el&&el.parentElement!==grid) grid.appendChild(el); });
+  ['nightBtn','wxModeBtn','groundBtn','cardBtn','bgmBtn'].forEach(id=>{ const el=document.getElementById(id); if(el&&el.parentElement!==grid) grid.appendChild(el); });
+  ['homeBtn','rotateBtn'].forEach(id=>{ const el=document.getElementById(id); const target=mobile?grid:hdrBtns; if(el&&el.parentElement!==target) target.appendChild(el); });
   const sel=document.getElementById('langDD'); if(sel){ if(mobile){ if(sel.parentElement!==grid) grid.insertBefore(sel, grid.firstChild); } else if(sel.parentElement!==hdrBtns){ const mb=document.getElementById('menuBtn'); if(mb) hdrBtns.insertBefore(sel, mb); else hdrBtns.appendChild(sel); } } }
 const langSelEl=document.getElementById('langSel');
 const langDD=document.createElement('div'); langDD.id='langDD';
@@ -1485,6 +1551,67 @@ if(window.TokyoNews) TokyoNews.init({
   flySpot:id=>{ const sp=allSpotsMap()[id]; if(!sp) return; selectGroup(SPOT_GROUPS[id]||sp); showInfo(sp); if(innerWidth<=760){ const p=document.getElementById('panel'); if(p) p.classList.add('hidden'); } },
   project:(x,y,z)=>{ const v=new THREE.Vector3(x,y,z).project(camera); return {x:(v.x*0.5+0.5)*innerWidth, y:(-v.y*0.5+0.5)*innerHeight, visible:v.z<1}; }
 });
+
+
+// Curated entry points use the same scene selection as the full spot list.
+const atlasMedia=[{"id":"sensoji","img":"https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Senso-ji_Kaminarimon_1.jpg/1280px-Senso-ji_Kaminarimon_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail","credit":"Zairon · CC BY-SA 4.0 · Wikimedia Commons"},{"id":"skytree","img":"https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Tokyo_Skytree_Panorama.jpg/1280px-Tokyo_Skytree_Panorama.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail","credit":"Manishprabhune · CC0 · Wikimedia Commons"},{"id":"shibuya","img":"https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Shibuya_Crossing%2C_Aerial.jpg/1280px-Shibuya_Crossing%2C_Aerial.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail","credit":"David Kernan · CC BY 4.0 · Wikimedia Commons"}];
+const atlasCopy={
+ zh:['走进东京','穿行于立体地标之间，发现街区故事与旅行路线。','精选地标','探索全部景点 →'],
+ ja:['東京を歩こう','立体の名所を巡り、街の物語と旅のルートを発見しましょう。','注目の名所','すべての名所を見る →'],
+ en:['Explore Tokyo','Discover neighborhood stories and routes among the 3D landmarks.','Featured landmarks','Explore all places →'],
+ ko:['도쿄 탐험','입체 명소를 둘러보며 동네 이야기와 여행 경로를 만나보세요.','추천 명소','모든 명소 보기 →'],
+ hi:['टोक्यो की सैर','त्रिआयामी स्थलों के बीच मोहल्लों की कहानियाँ और यात्रा मार्ग खोजें।','चुनिंदा स्थल','सभी स्थल देखें →']
+};
+const atlasCards=document.getElementById('atlasCards');
+function paintAtlas(){
+ const copy=atlasCopy[LANG]||atlasCopy.zh;
+ ['atlasTitle','atlasDesc','atlasFeatured','atlasExplore'].forEach((id,i)=>document.getElementById(id).textContent=copy[i]);
+ atlasCards.replaceChildren();
+ const subtitles={
+  zh:['江户古寺 · 浅草','城市展望 · 墨田','街头文化 · 涩谷'],
+  ja:['江戸の寺 · 浅草','展望 · 墨田','街の文化 · 渋谷'],
+  en:['Historic temple · Asakusa','Observation tower · Sumida','Street culture · Shibuya'],
+  ko:['고찰 · 아사쿠사','전망 타워 · 스미다','거리 문화 · 시부야'],
+  hi:['प्राचीन मंदिर · असाकुसा','दृश्य मीनार · सुमिदा','सड़क संस्कृति · शिबुया']
+ };
+ atlasMedia.forEach((item,i)=>{
+  const sp=allSpotsMap()[item.id]; if(!sp) return;
+  const b=document.createElement('button'); b.className='atlasCard'; b.type='button';
+  const img=document.createElement('img'); img.src=item.img; img.alt=''; img.title=item.credit; img.loading='lazy';
+  const text=document.createElement('span'), name=document.createElement('b'), sub=document.createElement('small'), arrow=document.createElement('i');
+  name.textContent=sName(sp); sub.textContent=(subtitles[LANG]||subtitles.zh)[i]; arrow.textContent='›'; arrow.setAttribute('aria-hidden','true');
+  text.append(name,sub); b.append(img,text,arrow);
+  b.onclick=()=>{ flyTo(sp.x,sp.z,34,24); selectGroup(SPOT_GROUPS[sp.id]||sp); showInfo(sp); if(innerWidth<=760) document.getElementById('panel').classList.add('hidden'); };
+  atlasCards.appendChild(b);
+ });
+}
+document.getElementById('atlasExplore').onclick=()=>document.getElementById('spOpen').click();
+document.getElementById('langSel').addEventListener('change',paintAtlas);
+const panelEl=document.getElementById('panel');
+const menuToggle=document.getElementById('menuBtn');
+menuToggle.setAttribute('aria-controls','panel');
+const syncPanelState=()=>menuToggle.setAttribute('aria-expanded',String(!panelEl.classList.contains('hidden')));
+new MutationObserver(syncPanelState).observe(panelEl,{attributes:true,attributeFilter:['class']});
+syncPanelState();
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!panelEl.classList.contains('hidden')&&!document.querySelector('#spModal[style*="flex"],#tourModal[style*="flex"],#wxModal[style*="flex"]')){ panelEl.classList.add('hidden'); menuToggle.focus(); } });
+const mobileAtlas=document.getElementById('atlasMobile');
+mobileAtlas.onclick=()=>document.getElementById('panel').classList.remove('hidden');
+const panelScroll=document.querySelector('#panel .pScroll');
+const settings=document.getElementById('setMod');
+const settingsDetails=document.createElement('details');
+settingsDetails.className='atlasSettings';
+const settingsSummary=document.createElement('summary');
+const settingsHeading=document.getElementById('hSetT');
+settings.before(settingsDetails); settingsDetails.append(settingsSummary,settings);
+settingsSummary.append(settingsHeading);
+panelScroll.append(settingsDetails);
+function syncMobileAtlas(){
+ const words={zh:'探索东京 ↑',ja:'東京を探索 ↑',en:'Explore Tokyo ↑',ko:'도쿄 탐험 ↑',hi:'टोक्यो खोजें ↑'};
+ mobileAtlas.textContent=words[LANG]||words.zh;
+}
+document.getElementById('langSel').addEventListener('change',syncMobileAtlas);
+syncMobileAtlas();
+paintAtlas();
 
 animate();
 
