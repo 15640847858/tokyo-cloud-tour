@@ -546,6 +546,27 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+
+/* 探索任务 */
+#questEntry{margin:16px 0;padding:13px;border:1px solid rgba(240,189,114,.35);border-radius:15px;background:linear-gradient(135deg,rgba(240,189,114,.12),rgba(255,255,255,.025))}
+#questEntry .questEyebrow{font-size:10px;letter-spacing:.14em;color:#f0bd72;font-weight:700}
+#questEntry h3{font-size:18px;margin:5px 0;color:#f4efe4}
+#questEntry p,#questIntro{font-size:12px;line-height:1.6;color:#c1cbd3}
+.questProgress{height:5px;background:#34414d;border-radius:10px;overflow:hidden;margin:10px 0}
+.questProgress i{display:block;height:100%;background:#f0bd72;border-radius:10px;transition:width .25s}
+#questOpen{width:100%;border-radius:10px;background:#f0bd72;color:#241b10;font-weight:700;border:0}
+#questModal{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(5,10,20,.74)}
+#questModal.open{display:flex}
+#questModal .spBox{height:auto;max-height:90dvh;overflow:auto;padding:20px;gap:10px}
+#questClose{border:0;background:transparent;font-size:22px;padding:4px 10px}
+.questRow{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid rgba(255,255,255,.13)}
+.questRow .questNumber{width:30px;height:30px;display:grid;place-items:center;flex:none;border:1px solid #65717d;border-radius:50%;color:#f0bd72;font-weight:700}
+.questRow.done .questNumber{background:#f0bd72;color:#241b10;border-color:#f0bd72}
+.questRow .questHint{flex:1;font-size:13px;line-height:1.5}
+.questRow button{flex:none;border-radius:9px;font-size:12px}
+#questReward{color:#f0bd72;font-weight:700;font-size:13px}
+#recordQuest{border-color:#f0bd72;color:#f0bd72}
+#inspectBtn{border-color:#91b6c9}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script type="importmap">
@@ -567,6 +588,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   <section class="mod"><h2 id="hGsT">御朱印护照</h2><p class="about" id="gsProg">已收集 0/24</p><button id="gsOpen" class="route"><b id="gsOpenB">打开护照</b><small id="gsOpenS">打开景点卡点「盖御朱印」，集齐 24 处朱印</small></button></section>
   <section class="mod"><h2 id="hAboutT">关于云游东京</h2><p class="about" id="visitLine"></p><p class="about" id="aboutEl">真实地图与建筑数据来自 OpenStreetMap：市中心 14,000 栋建筑按真实轮廓生成，景点周边只保留高楼地标。景点照片来自 Wikimedia Commons，作者与授权标注在介绍卡内。<br>地图 © OpenStreetMap contributors<br>卫星影像 © Esri, Maxar, Earthstar Geographics<br>天空：three.js 官网示例 Sky</p><p class="about" id="modelCredit">明治神宫鸟居模型：Quaternius，CC0（经 Poly Pizza 取得）</p></section></div></aside>
 <button id="atlasMobile" type="button">探索东京 ↑</button>
+<div id="questModal" role="dialog" aria-modal="true" aria-labelledby="questTitle">
+  <div class="spBox"><div class="gsHead"><h3 id="questTitle"></h3><button id="questClose" type="button" aria-label="关闭">×</button></div>
+  <p id="questIntro"></p><div class="questProgress"><i id="questModalBar"></i></div>
+  <div id="questRows"></div><div id="questReward" aria-live="polite"></div></div>
+</div>
 <div id="flashFx"></div>
 <div id="statusbar"><span id="sbClock">东京 --:--</span><span id="sbWx"></span><span id="sbMode">白天</span></div><div id="tourbar"></div>
 <div id="pcModal"><div class="pcBox"><img id="pcImg" alt="postcard"><div class="pcRow"><a id="pcSave" download="tokyo-postcard.png">保存图片</a><button id="pcClose" aria-label="close">×</button></div><p id="pcHint">也可以长按图片保存到相册</p></div></div>
@@ -582,7 +608,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.06';
+const BUILD='20261219.07';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -982,7 +1008,7 @@ function nearHtml(s){ const me=WXGEO[s.id]; if(!me) return ''; const AM=allSpots
 function goNav(s){ if(!s) return; const nm=(s.id==='hnd'||s.id==='nrt') ? s.name : (sName(s) || s.name); window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(nm+' 东京'), '_blank', 'noopener'); }
 function showInfo(s){ clearStampFx(); hideWelcomeToast(); infoEl.style.display=''; infoEl.classList.add('hasSpot','cmp'); paintSheetToggle(); infoEl.classList.remove('popIn'); void infoEl.offsetWidth; infoEl.classList.add('popIn'); const m=locMeta(s.id); const inf=locInf(s.id); window.__cur={type:'spot', s}; stopCar();
   const gq=encodeURIComponent(GMAPS[s.id]||s.name);
-  const actions='<div class="actions"><button class="actbtn" id="goBtn">'+T('directions')+'</button><a class="actbtn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+gq+'">'+T('gmaps')+' \u2197</a><button class="actbtn ghost" id="stampBtn">🖌 盖御朱印</button><button class="actbtn ghost" id="favBtn">☆ 收藏</button><button class="actbtn ghost" id="ambBtn">🔊 环境音</button><button class="actbtn ghost" id="shareBtn">🔗 分享</button></div>';
+  const actions='<div class="actions"><button class="actbtn ghost" id="inspectBtn"></button><button class="actbtn ghost" id="recordQuest" style="display:none"></button><button class="actbtn" id="goBtn">'+T('directions')+'</button><a class="actbtn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query='+gq+'">'+T('gmaps')+' \u2197</a><button class="actbtn ghost" id="stampBtn">🖌 盖御朱印</button><button class="actbtn ghost" id="favBtn">☆ 收藏</button><button class="actbtn ghost" id="ambBtn">🔊 环境音</button><button class="actbtn ghost" id="shareBtn">🔗 分享</button></div>';
   if(inf){
     carList = (inf.imgs && inf.imgs.length) ? inf.imgs : (inf.img?[{url:inf.img, credit:inf.credit||''}]:[]);
     carIdx=0;
@@ -1001,6 +1027,13 @@ function showInfo(s){ clearStampFx(); hideWelcomeToast(); infoEl.style.display='
   if(shb){ shb.textContent='\u{1F517} '+T('share'); shb.onclick=async()=>{ const data={title:document.title, text:sName(s), url:'https://ibun.fun/'};
     if(navigator.share){ try{ await navigator.share(data); }catch(_){ } return; }
     try{ await navigator.clipboard.writeText(data.url); shb.textContent='\u2713 '+T('copied'); setTimeout(()=>{ shb.textContent='\u{1F517} '+T('share'); },1800); }catch(_){ } }; }
+  if(window.__questActions) window.__questActions(s);
+  const inspect=document.getElementById('inspectBtn');
+  if(inspect){
+    let view=-1;
+    inspect.textContent=questWords().inspect;
+    inspect.onclick=()=>{ view=(view+1)%4; inspect.textContent=questWords().inspect+' · '+(view+1)+'/4'; inspectArchitecture(s,view); };
+  }
   const gb=document.getElementById('goBtn');
   if(gb){ gb.onclick=()=>goNav(s); }
   const fb=document.getElementById('favBtn');
@@ -1016,6 +1049,20 @@ function showInfo(s){ clearStampFx(); hideWelcomeToast(); infoEl.style.display='
   if(matchMedia('(pointer:coarse)').matches) setSheet('peek');
   if(inf) spotWx(s);
   if(typeof s.x==='number'){ const CF=matchMedia('(pointer:coarse)').matches; flyTo(s.x, s.z, CF?19:30, CF?12.5:21); } }
+// 围绕地标的四个观察位置，目标高度随模型比例调整。
+function inspectArchitecture(s,view){
+  if(typeof s.x!=='number') return;
+  setAutoRotate(false);
+  const height=Math.max(2,(s.h||5)*0.59);
+  const dist=Math.max(22,Math.min(44,height*1.1+18)), a=Math.PI/4+view*Math.PI/2;
+  const target=new THREE.Vector3(s.x,height*0.48,s.z);
+  const eye=new THREE.Vector3(s.x+Math.cos(a)*dist,height*0.48+dist*0.43,s.z+Math.sin(a)*dist);
+  if(window.gsap){
+    gsap.killTweensOf(camera.position); gsap.killTweensOf(controls.target);
+    gsap.to(camera.position,{x:eye.x,y:eye.y,z:eye.z,duration:1.3,ease:'power2.inOut'});
+    gsap.to(controls.target,{x:target.x,y:target.y,z:target.z,duration:1.3,ease:'power2.inOut'});
+  }else camAnim={t:0,fromP:camera.position.clone(),fromT:controls.target.clone(),toP:eye,toT:target};
+}
 let activeRoute=-1;
 function selectRoute(i){
   ambSet('off'); infoEl.style.display=''; activeRoute=i;
@@ -1686,6 +1733,114 @@ function syncMobileAtlas(){
 document.getElementById('langSel').addEventListener('change',syncMobileAtlas);
 syncMobileAtlas();
 paintAtlas();
+// 每日寻景使用东京日期，记录保存在当前浏览器。
+function questWords(){
+ const all={
+  zh:{title:'东京寻景',intro:'读线索，前往地标，观察建筑后记录发现。',open:'开启今日寻景',go:'前往',done:'已发现',record:'记录发现',recorded:'已记录发现',reward:'今日徽章已获得',badges:'已获徽章',inspect:'环看建筑',close:'关闭'},
+  ja:{title:'東京の名所探し',intro:'手がかりを読み、名所を訪れて発見を記録しましょう。',open:'今日の探索を始める',go:'移動',done:'発見済み',record:'発見を記録',recorded:'記録済み',reward:'今日のバッジを獲得',badges:'獲得バッジ',inspect:'建物を見回す',close:'閉じる'},
+  en:{title:'Tokyo discovery hunt',intro:'Follow the clues, visit each landmark and record your discoveries.',open:'Start today’s hunt',go:'Visit',done:'Discovered',record:'Record discovery',recorded:'Discovery recorded',reward:'Daily badge earned',badges:'Badges earned',inspect:'Inspect building',close:'Close'},
+  ko:{title:'도쿄 명소 찾기',intro:'단서를 따라 명소를 방문하고 발견을 기록하세요.',open:'오늘의 탐험 시작',go:'방문',done:'발견 완료',record:'발견 기록',recorded:'기록 완료',reward:'오늘의 배지 획득',badges:'획득한 배지',inspect:'건물 둘러보기',close:'닫기'},
+  hi:{title:'टोक्यो खोज यात्रा',intro:'संकेत पढ़ें, स्थल पर जाएँ और अपनी खोज दर्ज करें।',open:'आज की खोज शुरू करें',go:'जाएँ',done:'खोज लिया',record:'खोज दर्ज करें',recorded:'दर्ज किया गया',reward:'आज का बैज मिला',badges:'प्राप्त बैज',inspect:'इमारत देखें',close:'बंद करें'}
+ };
+ return all[LANG]||all.zh;
+}
+const questSets=[
+ [['sensoji','寻找有巨大红灯笼的古寺','大きな赤い提灯の古寺','The old temple with a giant red lantern','큰 붉은 등불이 있는 사찰','विशाल लाल लालटेन वाला प्राचीन मंदिर'],
+  ['skytree','寻找墨田区的高耸电波塔','墨田のそびえる電波塔','The tall broadcasting tower in Sumida','스미다의 높은 전파탑','सुमिदा का ऊँचा प्रसारण टावर'],
+  ['yanaka','寻找夕阳台阶旁的老商店街','夕やけだんだんのそばの商店街','The old shopping street beside the sunset steps','노을 계단 옆의 오래된 상점가','सूर्यास्त की सीढ़ियों के पास पुरानी दुकानें']],
+ [['shibuya','寻找行人全向穿行的路口','人々が一斉に渡る交差点','The crossing where pedestrians stream in every direction','사람들이 사방으로 건너는 교차로','जहाँ पैदल यात्री हर दिशा में सड़क पार करते हैं'],
+  ['harajuku','寻找年轻人聚集的时尚街道','若者のファッションが集まる街','The fashion street popular with young people','젊은 패션 문화가 모이는 거리','युवा फैशन की मशहूर गली'],
+  ['shinjuku','寻找高楼与霓虹招牌密集的街区','高層ビルとネオンの街','The district of skyscrapers and neon signs','고층 건물과 네온사인이 모인 거리','ऊँची इमारतों और नियोन का इलाका']],
+ [['tokyost','寻找红砖圆顶车站','赤レンガのドーム駅舎','The red-brick station with domes','붉은 벽돌 돔이 있는 역','लाल ईंटों और गुंबदों वाला स्टेशन'],
+  ['ginza','寻找高级商店与百货所在的街区','百貨店が集まる街','The district of department stores','백화점이 모인 거리','डिपार्टमेंट स्टोर वाला इलाका'],
+  ['tower','寻找红白相间的钢架塔','赤と白の鉄塔','The red and white lattice tower','빨간색과 흰색 철탑','लाल और सफेद जालीदार टावर']],
+ [['odaiba','寻找海湾边的人工岛','湾岸の人工島','The waterfront island in the bay','만에 있는 인공섬','खाड़ी का कृत्रिम द्वीप'],
+  ['toyosu','寻找海鲜市场','海鮮市場を探そう','The seafood market','해산물 시장','समुद्री भोजन का बाज़ार'],
+  ['teamlab','寻找沉浸式数字艺术空间','没入型デジタルアートの施設','The immersive digital art space','몰입형 디지털 아트 공간','डूबकर अनुभव करने वाली डिजिटल कला']],
+ [['ueno','寻找有博物馆与公园的地区','博物館と公園の街','The district with museums and a park','박물관과 공원이 있는 지역','संग्रहालयों और पार्क वाला क्षेत्र'],
+  ['toudai','寻找有著名红门的大学','赤門で知られる大学','The university known for its red gate','붉은 문으로 유명한 대학','लाल द्वार के लिए प्रसिद्ध विश्वविद्यालय'],
+  ['waseda','寻找东京西侧的早稻田校园','東京西側の早稲田キャンパス','The Waseda campus in western Tokyo','도쿄 서쪽의 와세다 캠퍼스','पश्चिमी टोक्यो का वासेदा परिसर']],
+ [['fuji','寻找覆雪的火山轮廓','雪を頂く火山','The snow-capped volcano','눈 덮인 화산','बर्फ से ढका ज्वालामुखी'],
+  ['kamakura','寻找面朝大海的铁路道口','海を望む踏切','The railway crossing facing the sea','바다를 바라보는 철도 건널목','समुद्र की ओर रेलवे क्रॉसिंग'],
+  ['kawagoe','寻找小江户的古老街道','小江戸の古い町並み','The historic streets of Little Edo','작은 에도의 오래된 거리','लिटिल एदो की ऐतिहासिक गलियाँ']]
+];
+function questDate(){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+ const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+ return p.year+'-'+p.month+'-'+p.day;
+}
+let questMemory=null;
+function questState(){
+ const date=questDate(); let old=questMemory||{};
+ try{old=JSON.parse(localStorage.getItem('tt_quest_v1')||JSON.stringify(old))||{};}catch(e){}
+ const badges=Array.isArray(old.badges)?old.badges:[];
+ return {date,found:old.date===date&&Array.isArray(old.found)?old.found:[],badges};
+}
+function saveQuest(q){questMemory=q;try{localStorage.setItem('tt_quest_v1',JSON.stringify(q));}catch(e){}}
+function questItems(q){
+ const day=Math.floor(Date.parse(q.date+'T00:00:00Z')/86400000);
+ return questSets[((day%questSets.length)+questSets.length)%questSets.length];
+}
+const questEntry=document.createElement('section'); questEntry.id='questEntry';
+questEntry.innerHTML='<div class="questEyebrow">TOKYO / DISCOVERY</div><h3 id="questEntryTitle"></h3><p id="questEntryDesc"></p><div class="questProgress"><i id="questEntryBar"></i></div><button id="questOpen" type="button"></button>';
+document.getElementById('atlasIntro').after(questEntry);
+const questModal=document.getElementById('questModal');
+function paintQuest(){
+ const q=questState(),w=questWords();
+ document.getElementById('questEntryTitle').textContent=w.title+' · '+q.found.length+'/3';
+ document.getElementById('questEntryDesc').textContent=w.intro;
+ document.getElementById('questEntryBar').style.width=q.found.length/3*100+'%';
+ document.getElementById('questOpen').textContent=w.open;
+ document.getElementById('questTitle').textContent=w.title;
+ document.getElementById('questIntro').textContent=w.intro;
+ document.getElementById('questClose').setAttribute('aria-label',w.close);
+ document.getElementById('questModalBar').style.width=q.found.length/3*100+'%';
+ document.getElementById('questReward').textContent=(q.found.length===3?'★ '+w.reward+' · ':'')+w.badges+' '+q.badges.length;
+ const rows=document.getElementById('questRows');rows.replaceChildren();
+ const langIndex=({zh:1,ja:2,en:3,ko:4,hi:5})[LANG]||1;
+ questItems(q).forEach((item,i)=>{
+  const found=q.found.includes(item[0]),row=document.createElement('div');
+  row.className='questRow'+(found?' done':'');
+  const n=document.createElement('span');n.className='questNumber';n.textContent=found?'✓':String(i+1);
+  const hint=document.createElement('span');hint.className='questHint';
+  const sp=allSpotsMap()[item[0]];hint.textContent=found&&sp?w.done+' · '+sName(sp):item[langIndex];
+  const go=document.createElement('button');go.type='button';go.textContent=w.go+' ↗';
+  go.onclick=()=>{if(!sp)return;closeQuest(false);selectGroup(SPOT_GROUPS[sp.id]||sp);showInfo(sp);if(innerWidth<=760) document.getElementById('panel').classList.add('hidden');};
+  row.append(n,hint,go);rows.append(row);
+ });
+}
+function closeQuest(restore=true){questModal.classList.remove('open');if(restore)document.getElementById('questOpen').focus();}
+document.getElementById('questOpen').onclick=()=>{paintQuest();questModal.classList.add('open');document.getElementById('questClose').focus();};
+document.getElementById('questClose').onclick=()=>closeQuest();
+questModal.addEventListener('click',e=>{if(e.target===questModal)closeQuest();});
+questModal.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.stopPropagation();closeQuest();}
+ if(e.key==='Tab'){
+  const buttons=[...questModal.querySelectorAll('button')],first=buttons[0],last=buttons[buttons.length-1];
+  if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+  else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+ }
+});
+window.__questActions=s=>{
+ const btn=document.getElementById('recordQuest');if(!btn)return;
+ const q=questState(),w=questWords();
+ if(!questItems(q).some(i=>i[0]===s.id))return;
+ const update=()=>{const found=questState().found.includes(s.id);btn.textContent=found?'✓ '+w.recorded:w.record;btn.disabled=found;};
+ btn.style.display='';update();
+ btn.onclick=()=>{
+  const current=questState();
+  if(!questItems(current).some(i=>i[0]===s.id))return;
+  if(!current.found.includes(s.id))current.found.push(s.id);
+  if(current.found.length===3&&!current.badges.includes(current.date))current.badges.push(current.date);
+  saveQuest(current);update();paintQuest();
+ };
+};
+document.getElementById('langSel').addEventListener('change',paintQuest);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)paintQuest();});
+let lastQuestDate=questDate();
+setInterval(()=>{const date=questDate();if(date!==lastQuestDate){lastQuestDate=date;paintQuest();}},60000);
+paintQuest();
+
 
 animate();
 
