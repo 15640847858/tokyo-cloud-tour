@@ -582,7 +582,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.03';
+const BUILD='20261219.04';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -626,6 +626,46 @@ function LL(lon,lat){ const a=proj(lon,lat); return [a[0],a[1]]; }
 
 // 官网示例：Sky 天空
 const sky = new Sky(); sky.scale.setScalar(3000); scene.add(sky);
+// 桌面黄昏使用无太阳光斑的渐变天空，避免大面积散射泛白。
+const duskSky=new THREE.Mesh(
+  new THREE.SphereGeometry(1000,32,16),
+  new THREE.ShaderMaterial({
+    side:THREE.BackSide, depthWrite:false, fog:false,
+    uniforms:{
+      horizon:{value:new THREE.Color(0xc99386)},
+      zenith:{value:new THREE.Color(0x647da5)},
+      lower:{value:new THREE.Color(0x9b8189)}
+    },
+    vertexShader:`
+      varying vec3 worldPos;
+      void main(){
+        vec4 p=modelMatrix*vec4(position,1.0);
+        worldPos=p.xyz;
+        vec4 clip=projectionMatrix*viewMatrix*p;
+        gl_Position=clip.xyww;
+      }
+    `,
+    fragmentShader:`
+      uniform vec3 horizon;
+      uniform vec3 zenith;
+      uniform vec3 lower;
+      varying vec3 worldPos;
+      void main(){
+        float y=normalize(worldPos-cameraPosition).y;
+        vec3 col=mix(lower,horizon,smoothstep(-0.35,0.02,y));
+        col=mix(col,zenith,smoothstep(0.02,0.8,y));
+        gl_FragColor=vec4(col,1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }
+    `
+  })
+);
+duskSky.visible=false;
+duskSky.frustumCulled=false;
+duskSky.renderOrder=-1000;
+scene.add(duskSky);
+
 sky.material.uniforms.turbidity.value=6; sky.material.uniforms.rayleigh.value=1.6;
 sky.material.uniforms.mieCoefficient.value=0.004; sky.material.uniforms.mieDirectionalG.value=0.85;
 const sunVec = new THREE.Vector3();
@@ -1100,6 +1140,9 @@ function tickEnv(dt){ const k=1-Math.exp(-dt*2.4); let moving=false;
   }
   // 桌面黄昏关闭低角度太阳直射，天空与半球补光继续保留。
   sun.intensity=desktopLighting.matches && daypartState==='dusk' ? 0 : envCur.sunI;
+  const useDuskSky=desktopLighting.matches && daypartState==='dusk';
+  sky.visible=!useDuskSky;
+  duskSky.visible=useDuskSky;
   // 连续插值，切换时段或窗口尺寸时保持平滑。
   const desktop=desktopLighting.matches;
   const nightMix=desktop ? Math.min(1,envCur.glow) : 0;
