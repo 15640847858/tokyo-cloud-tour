@@ -608,7 +608,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.16';
+const BUILD='20261219.17';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -828,8 +828,7 @@ spots.forEach(s=>{
   g.userData.spot=s; g.traverse(o=>{o.userData.spot=o.userData.chamber?(spots.find(v=>v.id===o.userData.chamber)||s):s;}); scene.add(g); pickables.push(g); SPOT_GROUPS[s.id]=g;
 });
 
-// 景点防重叠：按每个景点模型的实际包围盒做分离松弛——位置仍以真实坐标为锚点，
-// 互相让开（单点最大位移 14 个世界单位，2026-11-06 应用户要求拉开间距），富士山为示意点不参与
+// 根据模型包围盒预留通道，围绕地理锚点分散景点。远郊示意点不参与。
 (function(){
   const items=[];
   spots.forEach(sp=>{ if(sp.id==='fuji'||sp.id==='kamakura'||sp.id==='kasukabe'||sp.id==='kawagoe') return; const g=SPOT_GROUPS[sp.id]; if(!g) return;
@@ -838,19 +837,23 @@ spots.forEach(s=>{
     if(bb.isEmpty()) return;
     items.push({sp, g, ox:(bb.min.x+bb.max.x)/2-sp.x, oz:(bb.min.z+bb.max.z)/2-sp.z, hx:(bb.max.x-bb.min.x)/2, hz:(bb.max.z-bb.min.z)/2, x0:sp.x, z0:sp.z});
   });
-  const MARGIN=2.4;
-  for(let it=0; it<260; it++){
+  const GAP=7.0, MAX_SHIFT=28;
+  for(let it=0; it<360; it++){
     for(let i=0;i<items.length;i++) for(let j=i+1;j<items.length;j++){
       const A=items[i], B=items[j];
       const dx=(B.sp.x+B.ox)-(A.sp.x+A.ox), dz=(B.sp.z+B.oz)-(A.sp.z+A.oz);
-      const px=(A.hx+B.hx)-Math.abs(dx), pz=(A.hz+B.hz)-Math.abs(dz);
+      const px=(A.hx+B.hx+GAP)-Math.abs(dx), pz=(A.hz+B.hz+GAP)-Math.abs(dz);
       if(px>0 && pz>0){
-        if(px<pz){ const mv=(px+MARGIN)/2, sg=dx>=0?1:-1; A.sp.x-=mv*sg; B.sp.x+=mv*sg; }
-        else { const mv=(pz+MARGIN)/2, sg=dz>=0?1:-1; A.sp.z-=mv*sg; B.sp.z+=mv*sg; }
+        if(px<pz){ const mv=px/2, sg=dx>=0?1:-1; A.sp.x-=mv*sg; B.sp.x+=mv*sg; }
+        else { const mv=pz/2, sg=dz>=0?1:-1; A.sp.z-=mv*sg; B.sp.z+=mv*sg; }
       }
     }
-    items.forEach(A=>{ A.sp.x+=(A.x0-A.sp.x)*0.009; A.sp.z+=(A.z0-A.sp.z)*0.009;
-      const dx=A.sp.x-A.x0, dz=A.sp.z-A.z0, L=Math.hypot(dx,dz); if(L>14){ A.sp.x=A.x0+dx/L*14; A.sp.z=A.z0+dz/L*14; } });
+    items.forEach(A=>{
+      const pull=it<240?0.0015:0;
+      A.sp.x+=(A.x0-A.sp.x)*pull; A.sp.z+=(A.z0-A.sp.z)*pull;
+      const dx=A.sp.x-A.x0, dz=A.sp.z-A.z0, L=Math.hypot(dx,dz);
+      if(L>MAX_SHIFT){ A.sp.x=A.x0+dx/L*MAX_SHIFT; A.sp.z=A.z0+dz/L*MAX_SHIFT; }
+    });
   }
   items.forEach(A=>{ A.g.position.set(A.sp.x, 0, A.sp.z); });
 })();
