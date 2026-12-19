@@ -582,7 +582,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.02';
+const BUILD='20261219.03';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -1089,7 +1089,7 @@ function tickEnv(dt){ const k=1-Math.exp(-dt*2.4); let moving=false;
   ['el','az','sunI','hemiI','bloom','city','gem','gmap','expo','fogN','fogF','ray','turb','stars','glow','moon'].forEach(f=>{ const d=envTarget[f]-envCur[f]; if(Math.abs(d)>0.002){ envCur[f]+=d*k; moving=true; } });
   ['sunCol','gnd','sea','hemiSky','hemiGnd','fog'].forEach(f=>{ if(envCur[f].getHex()!==envTarget[f].getHex()){ envCur[f].lerp(envTarget[f],k); moving=true; } });
   if(moving){ setSun(envCur.el, envCur.az); if(envCur.moon>0.002) sun.position.lerpVectors(_sunPosTmp.copy(sunVec).multiplyScalar(160), MOON_POS, envCur.moon);
-    sun.intensity=envCur.sunI; sun.color.copy(envCur.sunCol);
+    sun.color.copy(envCur.sunCol);
     hemi.intensity=envCur.hemiI; hemi.color.copy(envCur.hemiSky); hemi.groundColor.copy(envCur.hemiGnd);
     scene.fog.color.copy(envCur.fog); scene.fog.near=envCur.fogN; scene.fog.far=envCur.fogF;
     sky.material.uniforms.rayleigh.value=envCur.ray; sky.material.uniforms.turbidity.value=envCur.turb;
@@ -1098,6 +1098,8 @@ function tickEnv(dt){ const k=1-Math.exp(-dt*2.4); let moving=false;
 
     starMat.opacity=envCur.stars*0.92; moonMat.opacity=envCur.stars;
   }
+  // 桌面黄昏关闭低角度太阳直射，天空与半球补光继续保留。
+  sun.intensity=desktopLighting.matches && daypartState==='dusk' ? 0 : envCur.sunI;
   // 连续插值，切换时段或窗口尺寸时保持平滑。
   const desktop=desktopLighting.matches;
   const nightMix=desktop ? Math.min(1,envCur.glow) : 0;
