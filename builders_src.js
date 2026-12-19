@@ -711,19 +711,65 @@ const libSpire=cone(0.34,1.1, std({color:0x3a4149,roughness:0.8}), -4,-3.1,8); l
 g.add(box(1.15,0.5,0.14, glowMat(signTex('総合図書館','#5b21b6','#ffffff',false)), -4,1.15,-2.12));
 [-2.9,2.9].forEach(lx=>{ [-0.6,3.4].forEach(lz=>{ const lp=cyl(0.05,0.06,1.25, M.dark, lx,lz,6); lp.position.y=0.95; g.add(lp); g.add(sph(0.11, std({color:0xfff2c0,roughness:0.4}), lx,1.66,lz)); }); });
 people(g,8,-1,1,-1.5,3.6,0.32); } },
- {id:'palace', name:'皇居', x:-1, z:-3, h:5, desc:'天皇居住地。认得出的是护城河石墙上的白色伏见橹和前面的二重桥，东御苑免费开放，离东京站很近。', make:g=>{ g.add(box(13.5,0.3,10.5, std({color:0x86b06c,roughness:1}), 0,0.15,0));
-g.add(box(13.5,0.34,1.7,M.water,0,0.17,4.6));
-g.add(box(1.7,0.34,10.5,M.water,-6,0.17,0));
-const stoneM=std({color:0x9aa0a6,roughness:1});
-g.add(box(11.5,1,1.1, stoneM, 0,0.5,3.4)); g.add(box(11.5,0.5,1.4, stoneM, 0,1.15,3.4));
-function yagura(x,z,sc){ const t=new THREE.Group(); t.position.set(x,0,z); t.scale.setScalar(sc); t.add(box(2.4,1.05,2.4,M.white,0,0.55,0)); t.add(hipRoof(3,0.55,3,M.roof,0,1.05,0)); t.add(box(1.9,0.95,1.9,M.white,0,1.95,0)); t.add(hipRoof(2.5,0.6,2.5,M.roof,0,2.4,0)); return t; }
-g.add(yagura(2.9,-0.6,1)); g.add(yagura(-3.6,-1,0.78));
-g.add(box(4.6,0.3,2.6, std({color:0xd8cfb8,roughness:1}), 0,0.32,1.6));
-const bridge=new THREE.Group(); bridge.position.set(0,0,4.6); bridge.add(box(3.6,0.28,2, stoneM, 0,1.05,0)); [-1.5,1.5].forEach(x=>bridge.add(box(0.5,1,0.6, stoneM, x,0.5,0))); [-1.7,1.7].forEach(x=>bridge.add(cyl(0.07,0.07,0.8,M.dark,x,0,6)).children); g.add(bridge);
-[-1.7,1.7].forEach(x=>{ const lp=cyl(0.07,0.07,0.85,M.dark,x,4.6,6); lp.position.y=1.6; g.add(lp); const gl=sph(0.13, std({color:0xfff2c0,roughness:0.4}), x,2.1,4.6); g.add(gl); });
-const pine=std({color:0x2f5d33,roughness:1});
-[[-5,-3.4],[-1.8,-3.8],[1.2,-4],[4.8,-3.6],[-5.2,0.8],[5.4,1.2]].forEach(q=>{ const t=tree(q[0],q[1],1.05,pine); t.children[1].scale.set(1.35,0.62,1.35); g.add(t); });
-g.add(tree(-2.6,1.8,0.9,pine)); g.add(tree(3.8,2,0.9,pine)); people(g,5,-1.5,1.5,1,2.4,0.34); } },
+ {id:'palace', name:'皇居', x:-1, z:-3, h:5, desc:'皇居的标志是二重桥、伏见橹、花岗岩石垣与宽阔的护城河。宫殿低矮的铜色屋顶藏在松林之后，东御苑部分区域可参观。', make:g=>{
+const grass=std({color:0x799b61,roughness:1}), water=std({color:0x486c79,roughness:0.32,metalness:0.16}),
+  stone=std({color:0x8e8b7e,roughness:1}), plaster=std({color:0xeee9da,roughness:0.9}),
+  slate=std({color:0x40555a,roughness:0.72,metalness:0.18}), wood=std({color:0x544b3e,roughness:0.9}),
+  iron=std({color:0x333e43,roughness:0.65,metalness:0.35});
+g.add(box(13.5,0.3,10.5,water,0,0.15,0));
+g.add(box(11.7,0.55,8.25,grass,0.65,0.275,-1.1));
+g.add(box(11.6,0.16,1.0,texMat(paveTex()),0.4,0.59,2.1));
+// 斜面石垣，表面用错缝的石块表现砌筑。
+const wallGeo=new THREE.BoxGeometry(11.7,1.05,1.0);
+const pos=wallGeo.attributes.position;
+for(let i=0;i<pos.count;i++) if(pos.getY(i)>0){pos.setX(i,pos.getX(i)*0.98);pos.setZ(i,pos.getZ(i)*0.62);}
+wallGeo.computeVertexNormals();
+const wall=new THREE.Mesh(wallGeo,stone);wall.position.set(0.5,0.525,3.05);g.add(wall);
+const blocks=[0x9f9c8e,0x858477,0xaaa596,0x939083].map(color=>std({color,roughness:1}));
+for(let row=0;row<4;row++) for(let i=0;i<17;i++){
+  const x=-4.9+i*0.66+(row%2)*0.19;
+  const z=3.55-row*0.045;
+  g.add(box(0.61,0.22,0.075,blocks[(i*7+row*3)%4],x,0.14+row*0.25,z));
+}
+function yagura(x,z,s){
+  const t=new THREE.Group();t.position.set(x,1.04,z);t.scale.setScalar(s);g.add(t);
+  t.add(box(2.55,0.22,1.95,stone,0,0.11,0));
+  t.add(box(2.2,0.95,1.6,plaster,0,0.65,0));
+  t.add(box(2.3,0.09,1.7,wood,0,1.1,0));
+  t.add(hipRoof(2.75,0.48,2.1,slate,0,1.13,0));
+  t.add(box(1.65,0.72,1.27,plaster,0,1.85,0));
+  t.add(box(1.78,0.08,1.38,wood,0,2.2,0));
+  t.add(hipRoof(2.2,0.52,1.72,slate,0,2.24,0));
+  for(const xx of [-0.67,0,0.67]){
+    t.add(box(0.34,0.31,0.04,wood,xx,1.88,0.65));
+    t.add(box(0.035,0.31,0.05,plaster,xx,1.88,0.68));
+  }
+  t.add(box(1.2,0.08,0.11,slate,0,2.77,0));
+}
+yagura(4.4,2.65,0.95);yagura(-3.8,2.65,0.76);
+// 现代宫殿的低层长屋与折线铜屋面。
+const palace=new THREE.Group();palace.position.set(0.1,0.56,-1.7);g.add(palace);
+palace.add(box(5.7,0.2,2.75,stone,0,0.1,0));
+palace.add(box(5.35,1.05,2.35,plaster,0,0.72,0));
+palace.add(box(5.25,0.56,0.07,wood,0,0.75,1.19));
+for(let x=-2.45;x<=2.45;x+=0.39) palace.add(box(0.055,0.85,0.1,plaster,x,0.7,1.24));
+palace.add(hipRoof(5.85,0.7,2.85,slate,0,1.25,0));
+for(const x of [-3.55,3.55]){
+  palace.add(box(1.65,0.85,1.8,plaster,x,0.52,0.2));
+  palace.add(hipRoof(1.95,0.48,2.15,slate,x,0.95,0.2));
+}
+// 二重桥的双层轮廓和铁栏杆。
+g.add(box(2.35,0.18,2.25,stone,0,0.91,4.03));
+for(const x of [-0.98,0.98]){
+  g.add(box(0.23,0.8,0.38,stone,x,0.49,4.45));
+  g.add(beam(x,1.41,2.98,x,1.41,5.1,iron,0.045));
+  for(let z=3;z<5.15;z+=0.35) g.add(beam(x,1,z,x,1.41,z,iron,0.03));
+}
+const pine=std({color:0x335e39,roughness:1});
+for(const [x,z,s] of [[-4.9,-3.8,1.05],[-2.8,-4.2,1.15],[0,-4.4,0.95],[2.5,-4.2,1.1],[5.2,-3.7,1.1],[-5,-0.9,0.95],[4.7,-0.7,1.15]]){
+  const t=tree(x,z,s,pine);if(t.children[1])t.children[1].scale.set(1.3,0.65,1.3);g.add(t);
+}
+} },
  {id:'tokyost', name:'东京站', x:4, z:0, h:6, desc:'红砖站舍是百年历史建筑：长长的红砖墙、白色腰线和中间的圆形穹顶是它的标志，也是新干线和成田特快 NEX 的核心枢纽。', make:g=>{ g.add(box(13,0.3,10.5, texMat(paveTex(),{roughness:1}), 0,0.15,0));
 const bt=stationTex(); g.add(box(12.5,2.9,3.1, texMat(bt,{bumpMap:bt,bumpScale:0.1}), 0,1.45,-1.6));
 const cream=std({color:0xf3e9dc,roughness:0.9});
@@ -815,51 +861,69 @@ const spider=new THREE.Group(); spider.position.set(3.4,0.3,1.6); const sm=std({
 g.add(box(2.6,3.4,2.2, texMat(facadeTex('#b7bfc9')), -5.4,1.7,1.6));
 g.add(box(1.8,0.75,0.16, glowMat(signTex('六本木ヒルズ','#111827','#fbbf24',false)), -1.4,1.5,4.1));
 people(g,7,-3,2.5,3.4,4.6,0.3); } },
- {id:'ikebukuro', name:'池袋', x:-14, z:-16, h:8, desc:'性价比高的住宿和购物区，东口的阳光城（Sunshine City）高塔是地标，里面有水族馆和展望台。', make:g=>{ g.add(box(12.5,0.3,10, texMat(paveTex(),{roughness:1}), 0,0.15,0));
-g.add(box(7.2,1.6,2.6, texMat(facadeTex('#c9cfd6')), 0,0.8,-0.6));
-g.add(box(7.4,0.18,2.8, M.dark, 0,1.7,-0.6));
-g.add(box(2.6,0.8,0.16, glowMat(signTex('池袋駅','#16a34a','#ffffff',false)), 0,1.15,0.78));
-g.add(box(3.2,3.6,2.4, texMat(facadeTex('#d8cfc0')), 2.6,1.8,-3.4));
-g.add(box(2.2,0.8,0.16, glowMat(signTex('西武','#0e7490','#ffffff',false)), 2.6,3.2,-2.16));
-g.add(box(3.2,3.4,2.4, texMat(facadeTex('#c9d4de')), -2.6,1.7,-3.4));
-g.add(box(2.2,0.8,0.16, glowMat(signTex('東武','#b91c1c','#ffffff',false)), -2.6,3.0,-2.16));
-const sgTex=glassTex('#a8c8e0'); sgTex.repeat.set(2,6);
-g.add(box(2.7,8.8,2.7, texMat(sgTex), 4.1,4.4,-1.4));
-g.add(box(2.85,0.5,2.85, M.dark, 4.1,8.55,-1.4));
-g.add(box(2.2,1,2.2, texMat(facadeTex('#d5dbe1')), 4.1,9.3,-1.4));
-const ibc=sph(0.1, new THREE.MeshBasicMaterial({color:0xff3333}), 4.1,10,-1.4); g.add(ibc); ANIM.push(t=>{ ibc.material.color.setHex(Math.sin(t*2.4+1.7)>0?0xff3333:0x551111); });
-g.add(box(4.2,1.7,3.2, texMat(facadeTex('#e0d8c8')), 3.9,0.85,2.2));
-g.add(box(3.4,0.85,0.16, glowMat(signTex('サンシャイン水族館','#0284c7','#ffffff',false)), 3.9,1.35,3.86));
-g.add(box(2.2,5.4,2.2, texMat(facadeTex('#2f3b4c')), 5.9,2.7,-3.9));
-g.add(box(2,0.8,0.16, glowMat(signTex('animate','#111827','#f9a8d4',false)), 5.9,4.9,-2.76));
-g.add(box(0.16,3,0.9, glowMat(signTex('アニメ','#ec4899')), 4.78,3,-3.9));
-for(let i=0;i<3;i++) g.add(box(0.16,1.9,0.9, glowMat(signTex(['乙女ロード','アニメ','コスメ'][i], ['#ec4899','#7c3aed','#f59e0b'][i])), 1.8,1.5,1.0+i*1.15));
-g.add(box(3.4,2.2,2.6, texMat(facadeTex('#b8b0a2')), -3.7,1.1,1.9));
-const atr=cyl(1.15,1.15,2.9, M.glass, -2.1,1.9,3); atr.rotation.y=Math.PI/6; g.add(atr);
-g.add(box(3.2,0.5,0.16, glowMat(signTex('東京芸術劇場','#334155','#ffffff',false)), -3.7,2.5,3.24));
-g.add(box(3.4,0.12,2.8, M.park, -3.5,0.36,4.2));
-const ring=tor(0.8,0.05, M.gold, -3.5,0.45,4.2); ring.rotation.x=Math.PI/2; g.add(ring);
-g.add(box(2.2,4.4,2.2, texMat(glassTex('#9fb6c9')), -5.0,2.2,-0.9));
-g.add(tree(-4.9,3.3,1.1)); g.add(tree(-2.2,3.4,0.9));
-g.add(sph(0.16, std({color:0x8b8f94,roughness:0.9}), 2.9,0.62,-0.5, 1,1.15,1)); g.add(sph(0.11, std({color:0x8b8f94,roughness:0.9}), 2.9,0.85,-0.5));
-const bus=new THREE.Group(); bus.add(box(1.7,0.62,0.7,M.red,0,0.1,0)); bus.add(box(1.5,0.3,0.72, M.white, 0,0.5,0)); bus.position.set(0,0.35,4.6); g.add(bus);
-ANIM.push(t=>{ const u=Math.sin(t*0.22)*4.4; bus.position.x=u; bus.rotation.y=Math.cos(t*0.22)>0?0:Math.PI; });
-// ===== Ikebukuro deep refine: Sunshine City complex + station rail level + east density =====
-g.add(box(2.0,6.6,2.1, texMat(facadeTex('#ddd6c8')), 6.6,3.3,1.3));
-g.add(box(1.7,0.7,0.16, glowMat(signTex('プリンスホテル','#7c2d12','#ffffff',false)), 6.6,5.6,2.42));
-g.add(box(2.6,3.1,2.3, texMat(facadeTex('#cfd6dd')), 6.2,1.55,-1.9));
-g.add(box(2.2,0.75,0.16, glowMat(signTex('文化会館','#334155','#ffffff',false)), 6.2,2.6,-0.72));
-const aqDome=sph(0.85, M.glass, 3.4,0,1.6); aqDome.scale.y=0.55; aqDome.position.y=2.15; g.add(aqDome);
-g.add(box(3.3,2.9,2.3, texMat(facadeTex('#d8dde3')), 1.9,1.45,1.6));
-g.add(box(2.4,0.85,0.16, glowMat(signTex('ビックカメラ','#b91c1c','#ffffff',false)), 1.9,2.2,2.82));
-g.add(box(0.16,2.2,0.85, glowMat(signTex('カラオケ','#2563eb')), 3.62,1.7,1.4));
-g.add(box(6.9,0.1,0.5, M.dark, 0,1.82,-1.15)); g.add(box(6.9,0.1,0.5, M.dark, 0,1.82,-0.15));
-const trI=new THREE.Group(); [-1.9,0,1.9].forEach(oz=>{ trI.add(box(1.45,0.55,0.66, M.white, oz,0,0)); }); trI.add(box(4.9,0.14,0.68, std({color:0x80c241,roughness:0.6}), 0,0.36,0)); trI.position.set(0,1.9,-0.65); g.add(trI);
-g.add(box(4.6,0.06,1.15, std({color:0x8f8a80,roughness:1}), 3.6,0.34,4.35));
-[-0.2,2.2,4.6].forEach(lx=>{ const lp=cyl(0.045,0.045,1.5, M.dark, lx,4.35,6); g.add(lp); g.add(sph(0.09, std({color:0xfff2c0,roughness:0.4}), lx,1.62,4.35)); });
-g.add(box(2.3,4.9,2.1, texMat(facadeTex('#d5dbe1')), -5.9,2.45,1.6));
-g.add(box(1.8,0.7,0.16, glowMat(signTex('ホテルメトロポリタン','#1e3a5f','#ffffff',false)), -5.9,4.2,2.72));
-people(g,10,-4.5,4.5,3.4,4.4,0.3); } },
+ {id:'ikebukuro', name:'池袋', x:-14, z:-16, h:9, desc:'池袋以山手线车站、东口太阳城60展望台和水族馆闻名。西口有东京艺术剧场，东口的乙女路聚集动漫商店。', make:g=>{
+const paving=texMat(paveTex(),{roughness:1}), glass=std({color:0x789caf,roughness:0.28,metalness:0.24}),
+  silver=std({color:0xb5bec2,roughness:0.55,metalness:0.32}), dark=std({color:0x384653,roughness:0.8}),
+  cream=std({color:0xd8d1c1,roughness:0.9}), green=std({color:0x74aa50,roughness:0.75});
+const sign=(text,bg,fg,x,y,z,w,h)=>g.add(box(w,h,0.06,glowMat(signTex(text,bg,fg,false)),x,y,z));
+g.add(box(12.5,0.3,10,paving,0,0.15,0));
+// Sunshine 60 的银灰色竖向幕墙与顶部设备层。
+const sun=new THREE.Group();sun.position.set(3.75,0.3,-1.8);g.add(sun);
+sun.add(box(3.6,1.3,3.5,cream,0,0.65,0));
+sun.add(box(2.55,7.4,2.55,glass,0,4.85,0));
+for(let y=1.3;y<8.6;y+=0.28){
+  sun.add(box(2.6,0.035,2.6,silver,0,y,0));
+}
+for(const x of [-1.27,-0.85,-0.42,0,0.42,0.85,1.27]){
+  sun.add(box(0.048,7.35,0.05,silver,x,4.85,1.29));
+  sun.add(box(0.05,7.35,0.048,silver,1.29,4.85,x));
+}
+sun.add(box(2.7,0.2,2.7,dark,0,8.55,0));
+sun.add(box(2.1,0.52,2.1,cream,0,8.88,0));
+sun.add(box(1.7,0.12,1.7,silver,0,9.17,0));
+sun.add(beam(0,9.2,0,0,9.8,0,silver,0.035));
+const beacon=sph(0.085,new THREE.MeshBasicMaterial({color:0xff4c3b}),0,9.8,0);sun.add(beacon);
+ANIM.push(t=>beacon.visible=Math.sin(t*2.1)>-0.65);
+sign('サンシャイン60','#455868','#f6efde',3.75,1.2,0.0,2.5,0.55);
+// 池袋站的东西口与山手线高架站台。
+g.add(box(6.6,1.4,2.4,texMat(facadeTex('#b8b8b0')), -2.45,1.0,0.1));
+g.add(box(6.9,0.16,2.6,silver,-2.45,1.78,0.1));
+sign('池袋駅  東口','#247449','#ffffff',-2.4,1.22,1.34,2.75,0.58);
+g.add(box(11.8,0.22,1.55,dark,0,0.58,3.95));
+for(let x=-5.7;x<=5.7;x+=0.34) g.add(box(0.13,0.08,1.24,dark,x,0.73,3.95));
+for(const z of [3.6,4.3]) g.add(box(11.8,0.07,0.055,silver,0,0.79,z));
+for(const x of [-5,-2,1,4.7]) g.add(box(0.3,0.45,1.4,cream,x,0.4,3.95));
+g.add(box(6.8,0.08,0.35,silver,-2.4,2.1,1.15));
+for(let x=-5.5;x<=0.7;x+=1.1) g.add(beam(x,1.7,1.15,x,2.1,1.15,dark,0.04));
+const train=new THREE.Group();g.add(train);
+for(let i=0;i<3;i++){
+  const x=(i-1)*1.45;
+  train.add(box(1.34,0.58,0.72,silver,x,0,0));
+  train.add(box(1.37,0.15,0.74,green,x,-0.13,0));
+  train.add(box(1.38,0.09,0.73,green,x,0.22,0));
+  for(let j=0;j<4;j++) train.add(box(0.21,0.22,0.025,dark,x-0.47+j*0.31,0.05,0.37));
+}
+train.position.set(0,1.13,3.95);
+ANIM.push(t=>{train.position.x=Math.sin(t*0.17)*3.2;train.rotation.y=Math.cos(t*0.17)>0?0:Math.PI;});
+// 西口东京艺术剧场，玻璃中庭与宽台阶。
+g.add(box(3.2,1.7,2.05,cream,-4.2,1.15,-2.8));
+g.add(box(2.5,1.05,1.7,glass,-4.2,2.42,-2.8));
+for(let x=-5.35;x<=-3.05;x+=0.38) g.add(box(0.055,1.1,0.045,silver,x,2.42,-1.93));
+g.add(box(2.85,0.14,1.95,silver,-4.2,2.98,-2.8));
+sign('東京芸術劇場','#4c5660','#ffffff',-4.2,1.52,-1.75,2.7,0.45);
+for(let i=0;i<4;i++) g.add(box(2.8,0.11*(i+1),0.26,cream,-4.2,0.3+0.055*(i+1),-1.6+i*0.24));
+// 东口乙女路商店和水族馆入口。
+const shops=[['アニメ','#b54f82'],['乙女ロード','#7955a2'],['水族館','#287e9b']];
+for(let i=0;i<3;i++){
+  const x=0.15+i*1.55,z=1.25;
+  g.add(box(1.42,1.25+i*0.3,1.35,texMat(facadeTex(['#d7c6b8','#c1b5b0','#b1c9d2'][i])),x,0.3+(1.25+i*0.3)/2,z));
+  g.add(box(1.2,0.46,0.04,glass,x,0.67,z+0.69));
+  sign(shops[i][0],shops[i][1],'#ffffff',x,1.35+i*0.3,z+0.71,1.26,0.43);
+}
+g.add(box(2.9,0.1,1.1,M.park,-3.9,0.36,2.32));
+g.add(tree(-5.6,2.2,0.85));g.add(tree(-2.6,2.25,0.75));
+people(g,7,-4.8,1.2,1.5,2.7,0.3);
+} },
  {id:'waseda', name:'早稻田大学', x:0, z:0, h:6, desc:'大隈重信创办的私立名校，大隈讲堂的钟塔、演剧博物馆与村上春树图书馆都在早稻田校区，校门外是热闹的学生街。', make:g=>{ g.add(box(11.5,0.3,10, texMat(paveTex(),{roughness:1}), 0,0.15,0));
 g.add(box(4.6,0.34,3.8, M.park, -3.1,0.17,-0.4));
 const creamF=texMat(facadeTex('#e6dcc4')); const roofB=std({color:0x7a4a3a,roughness:0.8});
@@ -1778,15 +1842,6 @@ function enhanceLandmark(id, root){
       for(const x of [-0.5,0.5]) B(x,3.15,-2.45,0.09,1.4,0.09,brick);
       break;
     case 'palace':
-      for(let i=0;i<22;i++){
-        const x=-5.5+i*0.51;
-        B(x,0.38+(i%2)*0.15,3.97,0.46,0.27,0.08,i%3?0xa79d88:0x938875);
-        B(x+0.12,0.88,3.97,0.44,0.25,0.08,0xb0a590);
-      }
-      for(const x of [-1.7,1.7]){
-        R([x,1.53,3.7],[x,1.53,5.55],0.055,dark);
-        for(const z of [3.7,4.6,5.55]) R([x,1.06,z],[x,1.53,z],0.045,dark);
-      }
       break;
     case 'tokyost':
       for(let x=-4.5;x<=4.5;x+=0.9){
@@ -1825,11 +1880,6 @@ function enhanceLandmark(id, root){
       B(-1.6,9.48,-1.6,0.12,0.02,1.3,cream);
       break;
     case 'ikebukuro':
-      for(let y=0.65;y<8.5;y+=0.47){
-        B(4.1,y,-0.035,2.65,0.045,0.06,metal);
-        B(5.46,y,-1.4,0.06,0.045,2.65,metal);
-      }
-      for(const x of [2.8,3.45,4.1,4.75,5.4]) B(x,4.4,-0.025,0.04,8.7,0.06,cream);
       break;
     case 'waseda':
       for(let i=0;i<5;i++){
