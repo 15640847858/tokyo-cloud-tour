@@ -582,7 +582,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.04';
+const BUILD='20261219.05';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -1139,7 +1139,10 @@ function tickEnv(dt){ const k=1-Math.exp(-dt*2.4); let moving=false;
     starMat.opacity=envCur.stars*0.92; moonMat.opacity=envCur.stars;
   }
   // 桌面黄昏关闭低角度太阳直射，天空与半球补光继续保留。
-  sun.intensity=desktopLighting.matches && daypartState==='dusk' ? 0 : envCur.sunI;
+  const desktopDay=desktopLighting.matches && daypartState==='day';
+  sun.intensity=desktopLighting.matches && daypartState==='dusk' ? 0 : envCur.sunI*(desktopDay ? 0.55 : 1);
+  sky.material.uniforms.mieCoefficient.value=desktopDay ? 0.0022 : 0.004;
+  sky.material.uniforms.mieDirectionalG.value=desktopDay ? 0.70 : 0.85;
   const useDuskSky=desktopLighting.matches && daypartState==='dusk';
   sky.visible=!useDuskSky;
   duskSky.visible=useDuskSky;
