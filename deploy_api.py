@@ -57,7 +57,7 @@ for _blob, _dg in ((info, digest), (info2, digest2)):
     upload_blob(_blob, _dg)
     print("info upload ok, bytes:", len(_blob))
 
-ASSETS = [("cabin.html", "cabin.html"), ("cabin.html", "cabin/index.html"), ("data/kaedena.jpg", "kaedena.jpg"), ("data/favicon.svg", "favicon.svg"), ("data/apple-touch-icon.png", "apple-touch-icon.png"), ("data/favicon-32.png", "favicon-32.png"), ("data/torii_quaternius.glb", "torii_quaternius.glb"), ("data/news.json", "news.json")]
+ASSETS = [("data/kaedena.jpg", "kaedena.jpg"), ("data/favicon.svg", "favicon.svg"), ("data/apple-touch-icon.png", "apple-touch-icon.png"), ("data/favicon-32.png", "favicon-32.png"), ("data/torii_quaternius.glb", "torii_quaternius.glb"), ("data/news.json", "news.json")]
 for _p in sorted(_glob.glob(str(base / "data" / "info_*.json"))) + [str(base / "data" / "i18n_ui.js"), str(base / "data" / "narr_ui.js")]:
     ASSETS.append(("data/" + pathlib.Path(_p).name, pathlib.Path(_p).name))
 asset_refs = []
