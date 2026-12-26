@@ -559,6 +559,20 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 #questModal.open{display:flex}
 #questModal .spBox{height:auto;max-height:90dvh;overflow:auto;padding:20px;gap:10px}
 #questClose{border:0;background:transparent;font-size:22px;padding:4px 10px}
+#msgModal{position:fixed;inset:0;z-index:66;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(5,10,20,.74)}
+#msgModal.open{display:flex}
+#msgModal .spBox{height:auto;max-height:90dvh;overflow:auto;padding:20px;gap:10px;width:min(430px,94vw)}
+#msgClose{border:0;background:transparent;font-size:22px;padding:4px 10px;color:#e6c887;cursor:pointer}
+.msgField{display:block;margin:0 0 10px}
+.msgField span{display:block;font-size:12px;opacity:.85;margin:0 0 5px}
+.msgField input,.msgField textarea{width:100%;box-sizing:border-box;background:rgba(255,255,255,.07);border:1px solid rgba(230,200,135,.35);border-radius:10px;color:#f5ead2;padding:9px 11px;font-size:14px;font-family:inherit;outline:none}
+.msgField textarea{min-height:104px;resize:vertical;line-height:1.55}
+.msgField input:focus,.msgField textarea:focus{border-color:#e6c887;background:rgba(255,255,255,.1)}
+#msgSend{width:100%;border:0;border-radius:12px;padding:11px;background:linear-gradient(135deg,#e6c887,#c9a45c);color:#241b10;font-size:15px;font-weight:700;cursor:pointer}
+#msgSend:disabled{opacity:.55;cursor:default}
+#msgStatus{min-height:18px;font-size:13px;text-align:center;margin:8px 0 0}
+#msgStatus.ok{color:#9fe8b1}#msgStatus.err{color:#ff9d9d}
+
 .questRow{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid rgba(255,255,255,.13)}
 .questRow .questNumber{width:30px;height:30px;display:grid;place-items:center;flex:none;border:1px solid #65717d;border-radius:50%;color:#f0bd72;font-weight:700}
 .questRow.done .questNumber{background:#f0bd72;color:#241b10;border-color:#f0bd72}
@@ -586,12 +600,22 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
   <section class="mod"><h2 id="hSpotsT">景点介绍</h2><div class="spotTools"><div class="searchWrap"><input id="search" type="text" placeholder="搜索景点，如：迪士尼 / 银座"><button id="searchX" aria-label="clear">✕</button></div></div><div id="spotHits"></div><div id="spotQuick"></div><button id="spOpen" class="route"><b id="spOpenB">全部景点</b><small id="spOpenS"></small></button></section>
   <section class="mod"><h2 id="hToursT">精选玩法</h2><button id="tourOpen" class="route"><b id="tourOpenB">精选玩法</b><small id="tourOpenS"></small></button></section>
   <section class="mod"><h2 id="hGsT">御朱印护照</h2><p class="about" id="gsProg">已收集 0/24</p><button id="gsOpen" class="route"><b id="gsOpenB">打开护照</b><small id="gsOpenS">打开景点卡点「盖御朱印」，集齐 24 处朱印</small></button></section>
+  <section class="mod"><h2 id="hMsgT">给站长留言</h2><button id="msgOpen" class="route"><b id="msgOpenB">写留言</b><small id="msgOpenS">建议、纠错、想看的景点，都可以直接发到站长邮箱</small></button></section>
   <section class="mod"><h2 id="hAboutT">关于云游东京</h2><p class="about" id="visitLine"></p><p class="about" id="aboutEl">真实地图与建筑数据来自 OpenStreetMap：市中心 14,000 栋建筑按真实轮廓生成，景点周边只保留高楼地标。景点照片来自 Wikimedia Commons，作者与授权标注在介绍卡内。<br>地图 © OpenStreetMap contributors<br>卫星影像 © Esri, Maxar, Earthstar Geographics<br>天空：three.js 官网示例 Sky</p><p class="about" id="modelCredit">明治神宫鸟居模型：Quaternius，CC0（经 Poly Pizza 取得）</p></section></div></aside>
 <button id="atlasMobile" type="button">探索东京 ↑</button>
 <div id="questModal" role="dialog" aria-modal="true" aria-labelledby="questTitle">
   <div class="spBox"><div class="gsHead"><h3 id="questTitle"></h3><button id="questClose" type="button" aria-label="关闭">×</button></div>
   <p id="questIntro"></p><div class="questProgress"><i id="questModalBar"></i></div>
   <div id="questRows"></div><div id="questReward" aria-live="polite"></div></div>
+</div>
+<div id="msgModal" role="dialog" aria-modal="true" aria-labelledby="msgTitle">
+  <div class="spBox"><div class="gsHead"><h3 id="msgTitle">给站长留言</h3><button id="msgClose" type="button" aria-label="关闭">×</button></div>
+  <label class="msgField"><span id="msgNameL">昵称（可选）</span><input id="msgName" type="text" maxlength="60" autocomplete="name"></label>
+  <label class="msgField"><span id="msgContactL">联系方式（可选，方便回复）</span><input id="msgContact" type="text" maxlength="120" autocomplete="email"></label>
+  <label class="msgField"><span id="msgTextL">留言内容</span><textarea id="msgText" maxlength="2000" placeholder="想对站长说的话…"></textarea></label>
+  <input type="checkbox" id="msgBot" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <button id="msgSend" type="button">发送留言</button>
+  <p id="msgStatus" aria-live="polite"></p></div>
 </div>
 <div id="flashFx"></div>
 <div id="statusbar"><span id="sbClock">东京 --:--</span><span id="sbWx"></span><span id="sbMode">白天</span></div><div id="tourbar"></div>
@@ -608,7 +632,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 
 <script src="i18n_ui.js"></script><script src="narr_ui.js"></script><script src="news.js"></script>
 <script type="module">
-const BUILD='20261219.21';
+const BUILD='20261226.1';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
@@ -1707,7 +1731,7 @@ async function applyLang(l){ LANG=l; try{ localStorage.setItem('tt_lang', l); }c
   const setT=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
   setT('brandEl',T('brand')); setT('ldLogo',T('brand')); setT('subEl',T('subtitle'));
   setT('menuBtn',T('menu')); setT('homeBtn',T('home')); setT('rotateBtn',T('rotate'));
-  setT('hSetT',T('settings')); setT('hWxT',T('wxTitle')); setT('hSpotsT',T('spotsTitle')); setT('hToursT',T('toursTitle')); setT('hAreasT',T('areasTitle')); setT('hAboutT',T('aboutTitle')); paintTourEntry(); paintAreaEntry();
+  setT('hSetT',T('settings')); setT('hWxT',T('wxTitle')); setT('hSpotsT',T('spotsTitle')); setT('hToursT',T('toursTitle')); setT('hAreasT',T('areasTitle')); setT('hAboutT',T('aboutTitle')); paintTourEntry(); paintAreaEntry(); paintMsgEntry();
   const si=document.getElementById('search'); if(si) si.placeholder=T('searchPh');
   const si2=document.getElementById('spSearch'); if(si2) si2.placeholder=T('searchPh');
   const spt=document.getElementById('spTitle'); if(spt) spt.textContent=T('spotsTitle');
@@ -1949,6 +1973,56 @@ animate();
 
 if(window.setLoad) setLoad(78,T('loadBldg')); setTimeout(()=>{ if(window.finishLoad) window.finishLoad(); }, 2400);
 addEventListener('resize', ()=>{ layoutControls(); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); });
+
+/* ---- 给站长留言 (Web3Forms relay to the owner's inbox) ---- */
+const MSG_ACCESS_KEY='60622729-af8d-495d-9238-35ff4bdc7501';
+const MSG_T={
+ zh:{title:'给站长留言',entryB:'写留言',entryS:'建议、纠错、想看的景点，都可以直接发到站长邮箱',name:'昵称（可选）',contact:'联系方式（可选，方便回复）',text:'留言内容',ph:'想对站长说的话…',send:'发送留言',sending:'发送中…',ok:'已发送，谢谢你的留言！',err:'发送失败，请稍后再试。',empty:'请先写点留言内容。'},
+ ja:{title:'站長へメッセージ',entryB:'メッセージを書く',entryS:'提案・修正・見たいスポットなど、站長のメールへ直接送れます',name:'ニックネーム（任意）',contact:'連絡先（任意、返信のため）',text:'メッセージ',ph:'站長へのメッセージ…',send:'送信する',sending:'送信中…',ok:'送信しました。ありがとうございます！',err:'送信に失敗しました。後でもう一度お試しください。',empty:'メッセージを入力してください。'},
+ en:{title:'Message the site owner',entryB:'Write a message',entryS:"Suggestions, corrections, or places you'd like to see — straight to the owner's inbox",name:'Nickname (optional)',contact:'Contact (optional, for a reply)',text:'Your message',ph:'Say something to the owner…',send:'Send message',sending:'Sending…',ok:'Sent — thanks for your message!',err:'Sending failed. Please try again later.',empty:'Please write a message first.'},
+ ko:{title:'방장에게 메시지',entryB:'메시지 쓰기',entryS:'제안, 수정, 보고 싶은 장소 등 방장 이메일로 바로 보낼 수 있어요',name:'닉네임 (선택)',contact:'연락처 (선택, 답장용)',text:'메시지 내용',ph:'방장에게 하고 싶은 말…',send:'메시지 보내기',sending:'보내는 중…',ok:'보냈어요. 감사합니다!',err:'전송에 실패했어요. 잠시 후 다시 시도해 주세요.',empty:'먼저 메시지를 입력해 주세요.'},
+ hi:{title:'साइट मालिक को संदेश',entryB:'संदेश लिखें',entryS:'सुझाव, सुधार या देखने की जगहें — सीधे मालिक के इनबॉक्स में',name:'उपनाम (वैकल्पिक)',contact:'संपर्क (वैकल्पिक, जवाब के लिए)',text:'आपका संदेश',ph:'मालिक से कुछ कहना है…',send:'संदेश भेजें',sending:'भेजा जा रहा है…',ok:'भेज दिया गया — धन्यवाद!',err:'भेजना विफल रहा। कृपया बाद में फिर कोशिश करें।',empty:'कृपया पहले संदेश लिखें।'}
+};
+function msgDict(){ return MSG_T[LANG]||MSG_T.zh; }
+function paintMsgEntry(){ try{ const d=msgDict(), set=(id,v)=>{ const e=document.getElementById(id); if(e) e.textContent=v; };
+  set('hMsgT',d.title); set('msgOpenB',d.entryB); set('msgOpenS',d.entryS); set('msgTitle',d.title);
+  set('msgNameL',d.name); set('msgContactL',d.contact); set('msgTextL',d.text); set('msgSend',d.send);
+  const ta=document.getElementById('msgText'); if(ta) ta.placeholder=d.ph;
+}catch(e){} }
+(function(){
+  const modal=document.getElementById('msgModal'); if(!modal) return;
+  const status=document.getElementById('msgStatus'), sendBtn=document.getElementById('msgSend');
+  const close=()=>modal.classList.remove('open');
+  document.getElementById('msgOpen').onclick=()=>{ paintMsgEntry(); status.textContent=''; status.className='';
+    modal.classList.add('open'); setTimeout(()=>document.getElementById('msgText').focus(),60); };
+  document.getElementById('msgClose').onclick=close;
+  modal.addEventListener('click',e=>{ if(e.target===modal) close(); });
+  modal.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  sendBtn.onclick=async()=>{
+    const d=msgDict();
+    const name=document.getElementById('msgName').value.trim();
+    const contact=document.getElementById('msgContact').value.trim();
+    const text=document.getElementById('msgText').value.trim();
+    if(!text){ status.textContent=d.empty; status.className='err'; return; }
+    sendBtn.disabled=true; sendBtn.textContent=d.sending; status.textContent=''; status.className='';
+    const payload={access_key:MSG_ACCESS_KEY,subject:'【云游东京】新留言',
+      from_name:name||'云游东京访客',name:name||'(未填昵称)',contact:contact||'(未填联系方式)',
+      message:text,botcheck:document.getElementById('msgBot').checked};
+    if(contact.includes('@')) payload.email=contact;
+    try{
+      const r=await fetch('https://api.web3forms.com/submit',{method:'POST',
+        headers:{'Content-Type':'application/json',Accept:'application/json'},
+        body:JSON.stringify(payload)});
+      const j=await r.json().catch(()=>({}));
+      if(r.ok&&j.success){ status.textContent=d.ok; status.className='ok';
+        document.getElementById('msgText').value='';
+        setTimeout(close,1600);
+      }else{ status.textContent=d.err; status.className='err'; }
+    }catch(e){ status.textContent=d.err; status.className='err'; }
+    sendBtn.disabled=false; sendBtn.textContent=d.send;
+  };
+  paintMsgEntry();
+})();
 </script>
 <!-- Statcounter (visitor log incl. IP, owner-only dashboard) -->
 <script type="text/javascript">
