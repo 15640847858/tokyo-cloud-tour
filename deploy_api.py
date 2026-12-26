@@ -34,7 +34,9 @@ subprocess.run(["npx", "-y", "esbuild@0.20.2", "/tmp/app_src.mjs", "--minify", "
                 "--outfile=/tmp/app_min.mjs"], check=True, capture_output=True, text=True)
 subprocess.run(["node", "--check", "/tmp/app_min.mjs"], check=True)
 _minjs_blob = pathlib.Path("/tmp/app_min.mjs").read_bytes()
-assert len(_minjs_blob) < 98000, "main.js too big: %d" % len(_minjs_blob)
+# the old <98KB cap was for the MCP connector's argv limit; REST digest
+# uploads have no such limit, so this is only a runaway-size sanity bound
+assert len(_minjs_blob) < 2000000, "main.js too big: %d" % len(_minjs_blob)
 _minjs_dg = hashlib.sha1(_minjs_blob).hexdigest()
 upload_blob(_minjs_blob, _minjs_dg)
 print("module upload main.js ok, bytes:", len(_minjs_blob))
